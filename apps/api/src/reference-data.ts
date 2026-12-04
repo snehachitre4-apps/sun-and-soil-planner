@@ -3,10 +3,12 @@ import {
   parseCompanionFile,
   parseCompanionPlantFile,
   parseCropFile,
+  parsePlantingTimeFile,
   type CompanionFile,
   type CompanionPlantFile,
   type Crop,
   type CropFile,
+  type PlantingTimeFile,
 } from '@sun-and-soil/domain';
 
 export interface ReferenceData {
@@ -14,6 +16,8 @@ export interface ReferenceData {
   companions: CompanionFile;
   /** Herbs and flowers grown beside vegetables (data/companion-plants.json). */
   companionPlants: CompanionPlantFile;
+  /** When to start, plant out, sow and thin, from the last frost (data/planting-times.json). */
+  plantingTimes: PlantingTimeFile;
   cropById: ReadonlyMap<string, Crop>;
 }
 
@@ -31,5 +35,9 @@ export function loadReferenceData(): ReferenceData {
     JSON.parse(readFileSync(dataFile('companion-plants.json'), 'utf8')),
     new Set(cropById.keys()),
   );
-  return { crops, companions, companionPlants, cropById };
+  const plantingTimes = parsePlantingTimeFile(
+    JSON.parse(readFileSync(dataFile('planting-times.json'), 'utf8')),
+    new Set(cropById.keys()),
+  );
+  return { crops, companions, companionPlants, plantingTimes, cropById };
 }

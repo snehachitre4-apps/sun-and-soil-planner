@@ -18,11 +18,13 @@
     type HelperSpacing,
     type Source
   } from '@sun-and-soil/domain';
+  import Countdown from '#lib/components/Countdown.svelte';
   import BedPlan, { type PlanBand } from '#lib/components/BedPlan.svelte';
   import FitMeter from '#lib/components/FitMeter.svelte';
   import SproutLoader from '#lib/components/SproutLoader.svelte';
-  import { loadCompanionPlants, loadCompanions, loadCrops } from '#lib/crops.ts';
+  import { loadCompanionPlants, loadCompanions, loadCrops, loadPlantingTimes } from '#lib/crops.ts';
   import { loadSetup, type SavedPlanting } from '#lib/setup.ts';
+  import type { ClimateResult, PlantingTimeFile } from '@sun-and-soil/domain';
 
   type AnyCrop = Crop | CustomCrop;
 
@@ -32,15 +34,20 @@
   let cropFile = $state<CropFile | null>(null);
   let pairs = $state<CompanionFile | null>(null);
   let helpers = $state<CompanionPlantFile | null>(null);
+  let times = $state<PlantingTimeFile | null>(null);
+  let climate = $state<ClimateResult | null>(null);
   let problem = $state<string | null>(null);
+  /** Today in the user's own time zone, as YYYY-MM-DD. */
+  const today = new Date().toLocaleDateString('en-CA');
 
   onMount(async () => {
     const s = loadSetup();
     bed = s.bed ?? null;
     saved = s.plantings ?? [];
     custom = s.customCrops ?? [];
+    climate = s.climate ?? null;
     try {
-      [cropFile, pairs, helpers] = await Promise.all([loadCrops(), loadCompanions(), loadCompanionPlants()]);
+      [cropFile, pairs, helpers, times] = await Promise.all([loadCrops(), loadCompanions(), loadCompanionPlants(), loadPlantingTimes()]);
     } catch {
       problem = 'We could not load the garden guides. Is the planner running? Try again in a moment.';
     }
@@ -133,6 +140,19 @@
           </ol>
         </section>
 
+        {#if times && climate}
+          <Countdown
+            lastSpring={climate.station.lastSpring32F}
+            stationName={climate.station.name}
+            crops={plantings.map((p) => ({ id: p.crop.id, spacingInRowIn: p.crop.spacingInRowIn }))}
+            {nameOf}
+            file={times}
+            {today}
+          />
+        {:else if !climate}
+          <section><h2>When to plant</h2><p>Add your ZIP code in <a class="link" href="/">step 1</a> to see your planting dates.</p></section>
+        {/if}
+
         {#if placement.notes.length > 0 || underplant.length > 0}
           <section aria-labelledby="neighbours">
             <h2 id="neighbours">Neighbours</h2>
@@ -189,11 +209,9 @@
                   <h3>{s.plant.name}</h3>
                   <ul>
                     {#each [...s.forYourCrops, ...(helperReport.suggested.length ? [] : s.general)] as e (e.effect + e.source)}
-                      {@const src = helperSource(e.source)}
                       <li>
                         <span class="badge" class:research={e.evidence === 'research'}>{EVIDENCE[e.evidence]}</span>
                         {e.effect}{#if e.crops !== 'any'}{' '}({e.crops.filter((c) => byId.has(c) && items.some((i) => i.cropId === c)).map(nameOf).join(', ')}){/if}.
-                        {#if src}<a class="link" href={src.url} target="_blank" rel="noopener">{src.publisher}</a>{/if}
                       </li>
                     {/each}
                   </ul>
@@ -208,15 +226,23 @@
               {/each}
             </ul>
             {#each helperReport.doesNotWork as e (e.effect)}
-              {@const src = helperSource(e.source)}
               <p class="myth">
                 <strong>Doesn't work:</strong> {helpers?.plants.find((p) => p.id === e.plant)?.name} for {e.effect.toLowerCase()}. Studies found no help.
-                {#if src}<a class="link" href={src.url} target="_blank" rel="noopener">{src.publisher}</a>{/if}
               </p>
             {/each}
             {#if helpers?.cautions[0]}
               {@const c = helpers.cautions[0]}
-              <p class="muted caution">“{c.text}” <a class="link" href={helperSource(c.source)?.url} target="_blank" rel="noopener">{helperSource(c.source)?.publisher}</a></p>
+              <p class="muted caution">“{c.text}” ({helperSource(c.source)?.publisher})</p>
+            {/if}
+            {#if helpers}
+              {@const used = [...new Set([...helperReport.suggested, ...helperReport.general].flatMap((s) => [...s.forYourCrops, ...s.general, ...s.plant.spacing].map((x) => x.source)))]}
+              <p class="muted caution">
+                Sources:
+                {#each used as id, i (id)}
+                  {@const src = helperSource(id)}
+                  {#if src}<a class="link" href={src.url} target="_blank" rel="noopener">{src.publisher}</a>{i < used.length - 1 ? ', ' : ''}{/if}
+                {/each}
+              </p>
             {/if}
           </section>
         {/if}

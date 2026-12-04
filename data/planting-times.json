@@ -1,0 +1,478 @@
+{
+ "$comment": "When to plant, from UNH Extension's 'When to Plant Your Vegetable Garden'. Weeks are counted from your average last spring frost: negative = before, positive = after, 0 = on or after the frost date. soilTempF: the guide says to sow when the soil reaches this temperature (no date given). Crops not listed here have no cited timing yet. Hardening off and thinning come from USU and WSU.",
+ "sources": {
+  "unh-when-to-plant": {
+   "title": "Growing Vegetables: When to Plant Your Vegetable Garden",
+   "publisher": "University of New Hampshire Extension",
+   "url": "https://extension.unh.edu/resource/growing-vegetables-when-plant-your-vegetable-garden-fact-sheet",
+   "note": "Do not seed or transplant frost-sensitive plants before the last frost date."
+  },
+  "usu-transplants": {
+   "title": "Transplant Production",
+   "publisher": "Utah State University Extension",
+   "url": "https://extension.usu.edu/vegetableguide/production/transplant-production",
+   "note": "Generally, impose hardening treatments about 7 to 10 days before field planting."
+  },
+  "wsu-thinning": {
+   "title": "Thinning Vegetables in the June Garden",
+   "publisher": "Washington State University Extension",
+   "url": "https://wpcdn.web.wsu.edu/extension/uploads/sites/57/2020/04/06-07-13_Thining-Vegetables-June-Garden.pdf",
+   "note": "Thin in steps over three to five weeks after the seedlings come up; peas and bush beans need no thinning."
+  }
+ },
+ "hardenOff": {
+  "daysBefore": {
+   "min": 7,
+   "max": 10
+  },
+  "source": "usu-transplants"
+ },
+ "thinning": {
+  "weeksAfterSowing": {
+   "min": 3,
+   "max": 5
+  },
+  "crops": [
+   "beets",
+   "swiss-chard",
+   "carrots",
+   "radish-spring",
+   "turnips",
+   "beans-pole",
+   "lettuce",
+   "spinach"
+  ],
+  "noThinning": [
+   "peas",
+   "beans-bush"
+  ],
+  "source": "wsu-thinning"
+ },
+ "times": [
+  {
+   "crop": "beans-bush",
+   "sow": {
+    "method": "seed",
+    "weeksFromLastFrost": {
+     "min": 0,
+     "max": 0
+    }
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "beans-pole",
+   "sow": {
+    "method": "seed",
+    "weeksFromLastFrost": {
+     "min": 0,
+     "max": 0
+    }
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "beets",
+   "sow": {
+    "method": "seed",
+    "soilTempF": 45
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "broccoli",
+   "plantOut": {
+    "method": "transplant",
+    "weeksFromLastFrost": {
+     "min": -4,
+     "max": -2
+    }
+   },
+   "startIndoorsWeeks": {
+    "min": 4,
+    "max": 6
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "brussels-sprouts",
+   "plantOut": {
+    "method": "transplant",
+    "weeksFromLastFrost": {
+     "min": -4,
+     "max": -2
+    }
+   },
+   "startIndoorsWeeks": {
+    "min": 4,
+    "max": 6
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "cabbage",
+   "plantOut": {
+    "method": "transplant",
+    "weeksFromLastFrost": {
+     "min": -4,
+     "max": -4
+    }
+   },
+   "startIndoorsWeeks": {
+    "min": 4,
+    "max": 6
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "carrots",
+   "sow": {
+    "method": "seed",
+    "soilTempF": 60
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "cauliflower",
+   "plantOut": {
+    "method": "transplant",
+    "weeksFromLastFrost": {
+     "min": -2,
+     "max": -2
+    }
+   },
+   "startIndoorsWeeks": {
+    "min": 4,
+    "max": 6
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "sweet-corn",
+   "sow": {
+    "method": "seed",
+    "soilTempF": 60
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "cucumbers",
+   "plantOut": {
+    "method": "transplant",
+    "weeksFromLastFrost": {
+     "min": 1,
+     "max": 2
+    }
+   },
+   "startIndoorsWeeks": {
+    "min": 3,
+    "max": 4
+   },
+   "sow": {
+    "method": "seed",
+    "soilTempF": 70
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "eggplant",
+   "plantOut": {
+    "method": "transplant",
+    "weeksFromLastFrost": {
+     "min": 2,
+     "max": 3
+    }
+   },
+   "startIndoorsWeeks": {
+    "min": 8,
+    "max": 10
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "kale",
+   "plantOut": {
+    "method": "transplant",
+    "weeksFromLastFrost": {
+     "min": -4,
+     "max": -4
+    }
+   },
+   "startIndoorsWeeks": {
+    "min": 4,
+    "max": 6
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "kohlrabi",
+   "plantOut": {
+    "method": "transplant",
+    "weeksFromLastFrost": {
+     "min": -4,
+     "max": -4
+    }
+   },
+   "startIndoorsWeeks": {
+    "min": 4,
+    "max": 6
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "leeks",
+   "plantOut": {
+    "method": "transplant",
+    "weeksFromLastFrost": {
+     "min": -4,
+     "max": -4
+    }
+   },
+   "startIndoorsWeeks": {
+    "min": 8,
+    "max": 10
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "lettuce",
+   "plantOut": {
+    "method": "transplant",
+    "weeksFromLastFrost": {
+     "min": -4,
+     "max": -3
+    }
+   },
+   "startIndoorsWeeks": {
+    "min": 4,
+    "max": 5
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "melons",
+   "plantOut": {
+    "method": "transplant",
+    "weeksFromLastFrost": {
+     "min": 2,
+     "max": 2
+    }
+   },
+   "startIndoorsWeeks": {
+    "min": 3,
+    "max": 4
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "onion-plants",
+   "plantOut": {
+    "method": "transplant",
+    "weeksFromLastFrost": {
+     "min": -4,
+     "max": -4
+    }
+   },
+   "startIndoorsWeeks": {
+    "min": 8,
+    "max": 10
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "parsnip",
+   "sow": {
+    "method": "seed",
+    "weeksFromLastFrost": {
+     "min": 0,
+     "max": 0
+    }
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "peas",
+   "sow": {
+    "method": "seed",
+    "note": "As soon as the soil thaws"
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "peppers",
+   "plantOut": {
+    "method": "transplant",
+    "weeksFromLastFrost": {
+     "min": 2,
+     "max": 2
+    }
+   },
+   "startIndoorsWeeks": {
+    "min": 8,
+    "max": 10
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "potatoes",
+   "sow": {
+    "method": "seed-potato",
+    "weeksFromLastFrost": {
+     "min": -2,
+     "max": -1
+    }
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "pumpkin",
+   "plantOut": {
+    "method": "transplant",
+    "weeksFromLastFrost": {
+     "min": 2,
+     "max": 2
+    }
+   },
+   "startIndoorsWeeks": {
+    "min": 3,
+    "max": 4
+   },
+   "sow": {
+    "method": "seed",
+    "soilTempF": 70
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "radish-spring",
+   "sow": {
+    "method": "seed",
+    "weeksFromLastFrost": {
+     "min": -4,
+     "max": -2
+    }
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "rutabaga",
+   "sow": {
+    "method": "seed",
+    "note": "From mid-June to mid-July"
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "spinach",
+   "plantOut": {
+    "method": "transplant",
+    "weeksFromLastFrost": {
+     "min": -6,
+     "max": -3
+    }
+   },
+   "startIndoorsWeeks": {
+    "min": 4,
+    "max": 6
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "squash-summer",
+   "plantOut": {
+    "method": "transplant",
+    "weeksFromLastFrost": {
+     "min": 2,
+     "max": 2
+    }
+   },
+   "startIndoorsWeeks": {
+    "min": 3,
+    "max": 4
+   },
+   "sow": {
+    "method": "seed",
+    "soilTempF": 70
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "sweet-potatoes",
+   "plantOut": {
+    "method": "slips",
+    "weeksFromLastFrost": {
+     "min": 1,
+     "max": 2
+    }
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "swiss-chard",
+   "plantOut": {
+    "method": "transplant",
+    "weeksFromLastFrost": {
+     "min": -2,
+     "max": -2
+    }
+   },
+   "startIndoorsWeeks": {
+    "min": 4,
+    "max": 6
+   },
+   "sow": {
+    "method": "seed",
+    "weeksFromLastFrost": {
+     "min": -4,
+     "max": -4
+    }
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "tomato",
+   "plantOut": {
+    "method": "transplant",
+    "weeksFromLastFrost": {
+     "min": 1,
+     "max": 2
+    }
+   },
+   "startIndoorsWeeks": {
+    "min": 6,
+    "max": 8
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "turnips",
+   "sow": {
+    "method": "seed",
+    "weeksFromLastFrost": {
+     "min": -4,
+     "max": -2
+    }
+   },
+   "source": "unh-when-to-plant"
+  },
+  {
+   "crop": "squash-winter",
+   "plantOut": {
+    "method": "transplant",
+    "weeksFromLastFrost": {
+     "min": 2,
+     "max": 2
+    }
+   },
+   "startIndoorsWeeks": {
+    "min": 3,
+    "max": 4
+   },
+   "sow": {
+    "method": "seed",
+    "soilTempF": 70
+   },
+   "source": "unh-when-to-plant"
+  }
+ ]
+}
