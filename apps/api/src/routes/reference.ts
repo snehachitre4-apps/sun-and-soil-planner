@@ -12,4 +12,9 @@ export function referenceRoutes(app: FastifyInstance, data: ReferenceData): void
     reply.header('cache-control', 'public, max-age=3600');
     return data.companions;
   });
+
+  app.get('/api/companion-plants', async (_req, reply) => {
+    reply.header('cache-control', 'public, max-age=3600');
+    return data.companionPlants;
+  });
 }

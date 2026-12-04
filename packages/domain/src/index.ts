@@ -8,3 +8,5 @@ export * from './climate.ts';
 export * from './csv.ts';
 export * from './bed.ts';
 export * from './picker.ts';
+export * from './placement.ts';
+export * from './companion-plants.ts';

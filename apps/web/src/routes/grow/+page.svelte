@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
   import {
     POPULAR_PICKS,
     bedSizeLabel,
@@ -32,7 +33,6 @@
   let counts = $state<Record<string, number>>({});
   let trellis = $state<Record<string, boolean>>({});
   let query = $state('');
-  let saved = $state(false);
 
   // "Add your own crop" form
   let adding = $state(false);
@@ -84,7 +84,6 @@
     const step = quantityStep(c);
     const now = counts[c.id] ?? 0;
     counts[c.id] = Math.max(0, Math.min(MAX_QTY, direction === 1 ? now + step : now - step));
-    saved = false;
   }
 
   function supportNote(c: AnyCrop): string | null {
@@ -121,7 +120,7 @@
       plantings: plantings.map((p) => ({ cropId: p.crop.id, quantity: p.quantity, trellised: p.trellised })),
       customCrops: custom
     });
-    saved = true;
+    goto('/plan');
   }
 </script>
 
@@ -171,7 +170,7 @@
               {#if supportNote(c)}<span class="note strong">{supportNote(c)}</span>{/if}
               {#if !('custom' in c) && c.support?.need === 'optional'}
                 <label class="check">
-                  <input type="checkbox" bind:checked={trellis[c.id]} onchange={() => (saved = false)} />
+                  <input type="checkbox" bind:checked={trellis[c.id]} />
                   {trellisLabel(c)}
                 </label>
               {/if}
@@ -227,9 +226,6 @@
           <a class="back" href="/bed">Back</a>
           <button type="button" class="btn-primary" onclick={next} disabled={plantings.length === 0}>Next: see your plan</button>
         </div>
-        {#if saved}
-          <p class="saved" role="status">Saved on this device. Your bed plan comes next.</p>
-        {/if}
       </div>
     {/if}
   {/snippet}
@@ -437,13 +433,6 @@
     padding: 0 8px;
     font-weight: 600;
     color: var(--accent);
-  }
-  .saved {
-    margin: 0;
-    padding: 12px 0;
-    border-top: 2px solid var(--accent);
-    border-bottom: 1px solid var(--line);
-    font-weight: 600;
   }
   @media (min-width: 900px) {
     .phone-meter {
