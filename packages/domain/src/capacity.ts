@@ -17,6 +17,8 @@ export interface Bed {
 export interface Planting {
   crop: Crop;
   quantity: number;
+  /** Grown up a trellis. Uses the crop's cited trellis spacing when it has one. */
+  trellised?: boolean;
 }
 
 export type CapacityStatus = 'ok' | 'near' | 'tight' | 'over';
@@ -56,9 +58,14 @@ export function validateBed(bed: Bed): void {
   }
 }
 
-/** Square inches one plant needs, at the tightest or typical spacing. */
-export function footprintSqIn(crop: Crop, style: SpacingStyle, at: 'tightest' | 'typical'): number {
+/**
+ * Square inches one plant needs, at the tightest or typical spacing.
+ * A trellised plant uses the crop's cited trellis spacing (in-row times between-row) when it has one;
+ * otherwise trellising does not change the space it needs.
+ */
+export function footprintSqIn(crop: Crop, style: SpacingStyle, at: 'tightest' | 'typical', trellised = false): number {
   const pick = at === 'tightest' ? (r: Range) => r.min : mid;
+  if (trellised && crop.trellis) return pick(crop.trellis.inRowIn) * pick(crop.trellis.betweenRowsIn);
   const inRow = pick(crop.spacingInRowIn);
   return style === 'block' ? inRow * inRow : inRow * pick(crop.spacingBetweenRowsIn);
 }
@@ -75,13 +82,14 @@ export function checkCapacity(bed: Bed, plantings: readonly Planting[], style: S
 
   let typical = 0;
   let tightest = 0;
-  const uses: PlantingUse[] = plantings.map(({ crop, quantity }) => {
+  const uses: PlantingUse[] = plantings.map(({ crop, quantity, trellised = false }) => {
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 500)
       throw new RangeError(`${crop.id}: quantity must be a whole number from 1 to 500`);
-    const areaSqIn = quantity * footprintSqIn(crop, style, 'typical');
+    const areaSqIn = quantity * footprintSqIn(crop, style, 'typical', trellised);
     typical += areaSqIn;
-    tightest += quantity * footprintSqIn(crop, style, 'tightest');
-    return { cropId: crop.id, quantity, areaSqIn, tooWide: crop.spacingInRowIn.min > shortSide };
+    tightest += quantity * footprintSqIn(crop, style, 'tightest', trellised);
+    const minInRow = trellised && crop.trellis ? crop.trellis.inRowIn.min : crop.spacingInRowIn.min;
+    return { cropId: crop.id, quantity, areaSqIn, tooWide: minInRow > shortSide };
   });
 
   const percentTypical = round1((typical / bedAreaSqIn) * 100);
@@ -96,9 +104,15 @@ export function checkCapacity(bed: Bed, plantings: readonly Planting[], style: S
 }
 
 /** How many more plants of a crop fit in the space left, at typical spacing. */
-export function remainingFit(bed: Bed, plantings: readonly Planting[], crop: Crop, style: SpacingStyle): number {
+export function remainingFit(
+  bed: Bed,
+  plantings: readonly Planting[],
+  crop: Crop,
+  style: SpacingStyle,
+  trellised = false
+): number {
   const report = checkCapacity(bed, plantings, style);
   const used = report.plantings.reduce((sum, p) => sum + p.areaSqIn, 0);
   const left = report.bedAreaSqIn - used;
-  return left <= 0 ? 0 : Math.floor(left / footprintSqIn(crop, style, 'typical'));
+  return left <= 0 ? 0 : Math.floor(left / footprintSqIn(crop, style, 'typical', trellised));
 }

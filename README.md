@@ -47,6 +47,17 @@ Ranges keep the guide's low and high values. `packages/domain` validates the fil
 fails if any cited crop lacks a source or has an out-of-range value. Users' custom crops use the same
 checks but carry no source and are shown as "your numbers".
 
+### Heights, layout and trellises
+
+Tall crops go on the north side so they don't shade shorter ones (Virginia Tech 426-312, Rutgers FS129, Iowa State).
+Each crop has a height group (tall, medium or short). Eleven are cited from
+[Texas A&M E-289](https://aggie-horticulture.tamu.edu/vegetable/files/2010/10/E-289_planning.pdf) and
+[Iowa State Extension](https://yardandgarden.extension.iastate.edu/how-to/planning-your-vegetable-garden);
+the other 32 are estimates, marked with a null source and shown as "estimate" in the app, because no extension
+guide we found lists heights per crop. Users can override the height for each planting, and a trellised planting
+always counts as tall. Trellised cucumbers and tomatoes use the trellis spacing from
+[Colorado State GardenNotes #713](https://extension.colostate.edu/resource/block-style-layout-in-raised-bed-vegetable-gardens/).
+
 ## License
 
 MIT

@@ -1,3 +1,5 @@
+import { HEIGHT_CLASSES, type HeightClass } from './layout.ts';
+
 /** A low-high range exactly as the source prints it (a single value has min = max). */
 export interface Range {
   min: number;
@@ -25,6 +27,10 @@ export interface Crop {
   spacingInRowIn: Range;
   spacingBetweenRowsIn: Range;
   frostResistance: FrostResistance;
+  /** Height group for the tall-north layout. A null source means an estimate, shown as such. */
+  height: { class: HeightClass; source: string | null };
+  /** Cited spacing when grown up a trellis. Only present where a source gives it. */
+  trellis?: { inRowIn: Range; betweenRowsIn: Range; source: string };
   /** Key into the file's `sources` map. Null only for a user's custom crop ("your numbers"). */
   source: string | null;
 }
@@ -34,6 +40,7 @@ export interface Source {
   publisher: string;
   url: string;
   table?: string;
+  note?: string;
 }
 
 export interface CropFile {
@@ -96,6 +103,22 @@ export function validateCrop(input: unknown, knownSources: ReadonlySet<string>):
 
   if (!FROST_RESISTANCE.includes(input.frostResistance as FrostResistance))
     errors.push(`frostResistance must be one of: ${FROST_RESISTANCE.join(', ')}`);
+
+  const height = input.height;
+  if (!isRecord(height) || !HEIGHT_CLASSES.includes(height.class as HeightClass))
+    errors.push(`height.class must be one of: ${HEIGHT_CLASSES.join(', ')}`);
+  else if (height.source !== null && (typeof height.source !== 'string' || !knownSources.has(height.source)))
+    errors.push(`height.source "${String(height.source)}" is not in the sources list`);
+
+  if (input.trellis !== undefined) {
+    const t = input.trellis;
+    if (!isRecord(t) || typeof t.source !== 'string' || !knownSources.has(t.source)) {
+      errors.push('trellis needs inRowIn, betweenRowsIn and a known source');
+    } else {
+      checkRange(t.inRowIn, 'spacingInRowIn', false, errors);
+      checkRange(t.betweenRowsIn, 'spacingBetweenRowsIn', false, errors);
+    }
+  }
 
   const isCustom = typeof id === 'string' && id.startsWith('custom-');
   if (input.source === null) {
