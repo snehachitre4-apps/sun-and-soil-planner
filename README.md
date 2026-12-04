@@ -121,6 +121,18 @@ where a guide gives it (UMN basil and dill, Clemson marigolds, Wisconsin cilantr
 [Illinois Extension's](https://extension.illinois.edu/flowers/planting-annuals) "one-half of their mature height" rule,
 labelled as such. The other six have no spacing, and the app says so.
 
+### When to plant
+
+`data/planting-times.json` gives 31 crops a planting time counted from your average last spring frost (the NOAA
+station above), from [UNH Extension, When to Plant Your Vegetable Garden](https://extension.unh.edu/resource/growing-vegetables-when-plant-your-vegetable-garden-fact-sheet):
+weeks to start seeds indoors, and when to set plants out or sow seed. Crops UNH times by soil temperature (carrots,
+corn, beets) show the temperature, not a made-up date, and crops with no cited timing say so. Hardening off is 7 to 10
+days before planting out ([Utah State Extension](https://extension.usu.edu/vegetableguide/production/transplant-production)).
+Thinning is 3 to 5 weeks after sowing, down to the crop's MF315 in-row spacing, for the crops
+[WSU Extension](https://wpcdn.web.wsu.edu/extension/uploads/sites/57/2020/04/06-07-13_Thining-Vegetables-June-Garden.pdf)
+names (never peas, bush beans or transplants). The plan screen lists "This week" and "Coming up", and
+"Add to my calendar" downloads an `.ics` file of every task.
+
 ### Where crops go in the bed
 
 The plan screen places crops with cited rules only: tall and trellised crops on the north side, good companions side by
@@ -255,6 +267,8 @@ Each decision, the reason, and what was weighed against it. New rows are added a
 | No bed size pre-selected | A beginner picks their real bed instead of keeping a default that may be wrong | Starting with 4 × 8 ft filled in |
 | Herbs and flowers marked "Studies show", "Traditional advice" or "Doesn't work" | Beginners can tell research from folklore; extension guides warn most companion charts are not backed by research | One list of companion plants with no evidence level |
 | Crops drawn in bands with room by space needed, not plant by plant | Matches the cited tall-north rule and the fit math without inventing exact positions no guide gives | A plant-by-plant grid layout |
+| Calendar file (.ics) download instead of reminders from a server | Works with any calendar app, needs no sign-in or server; push reminders come later as an opt-in | Email reminders, or a calendar account sign-in |
+| Planting windows as date ranges, not single days | Guides give ranges ("1-2 weeks after last frost"); a single day would claim more precision than the source | One "plant on" date per crop |
 | One branch and pull request per checkpoint | Small, reviewed, tested steps with a written record of what changed and why | Committing straight to main |
 
 ## License

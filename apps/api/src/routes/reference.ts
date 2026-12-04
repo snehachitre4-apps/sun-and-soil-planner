@@ -17,4 +17,9 @@ export function referenceRoutes(app: FastifyInstance, data: ReferenceData): void
     reply.header('cache-control', 'public, max-age=3600');
     return data.companionPlants;
   });
+
+  app.get('/api/planting-times', async (_req, reply) => {
+    reply.header('cache-control', 'public, max-age=3600');
+    return data.plantingTimes;
+  });
 }

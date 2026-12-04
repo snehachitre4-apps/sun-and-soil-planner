@@ -46,6 +46,14 @@ describe('reference data', () => {
     expect(body.plants.map((p: { id: string }) => p.id)).toContain('marigold');
     expect(body.sources.umn.url).toMatch(/^https:/);
   });
+
+  it('GET /api/planting-times lists cited timings from the last frost', async () => {
+    const res = await app.inject({ url: '/api/planting-times' });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.times.find((t: { crop: string }) => t.crop === 'tomato').plantOut.weeksFromLastFrost).toEqual({ min: 1, max: 2 });
+    expect(body.hardenOff.daysBefore).toEqual({ min: 7, max: 10 });
+  });
 });
 
 describe('POST /api/beds/check', () => {
