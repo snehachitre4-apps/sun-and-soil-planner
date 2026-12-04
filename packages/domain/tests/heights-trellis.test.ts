@@ -56,3 +56,28 @@ describe('trellis spacing (CSU GardenNotes #713)', () => {
     expect(r.status).toBe('near');
   });
 });
+
+describe('vertical growing (UNH Intensive Vegetable Gardening)', () => {
+  const vining = ['melons', 'peas', 'pumpkin', 'squash-winter', 'watermelon'];
+
+  it('marks peas, melons, watermelon, winter squash and pumpkin as able to use a support, citing UNH', () => {
+    for (const id of vining) expect(crop(id).support, id).toMatchObject({ need: 'optional', source: 'unh-rep634' });
+  });
+
+  it('says only melons, watermelon and winter squash need slings for their fruit', () => {
+    const slings = file.crops.filter((c) => c.support?.fruitSling).map((c) => c.id).sort();
+    expect(slings).toEqual(['melons', 'squash-winter', 'watermelon']);
+  });
+
+  it('has no cited trellis spacing for them, so trellising does not change the space they need', () => {
+    for (const id of vining) {
+      expect(crop(id).trellis, id).toBeUndefined();
+      expect(footprintSqIn(crop(id), 'block', 'typical', true)).toBe(footprintSqIn(crop(id), 'block', 'typical'));
+    }
+  });
+
+  it('rejects a fruitSling that is not true or false', () => {
+    const melons = crop('melons');
+    expect(validateCrop({ ...melons, support: { ...melons.support, fruitSling: 'yes' } }, known).join()).toMatch(/fruitSling/);
+  });
+});

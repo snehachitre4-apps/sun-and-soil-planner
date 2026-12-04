@@ -200,3 +200,26 @@ export function lookupByPoint(point: LatLon, t: ClimateTables): ClimateResult | 
   const zip = nearest(point, [...t.locations.values()]);
   return zip ? lookupByZip(zip.item.zip, t) : null;
 }
+
+// ---------- words for the screen ----------
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** "04-16" → "April 16". Null for anything that is not a real month and day. */
+export function monthDayLabel(mmdd: string | null): string | null {
+  const m = /^(\d{2})-(\d{2})$/.exec(mmdd ?? '');
+  if (!m) return null;
+  const month = MONTHS[Number(m[1]) - 1];
+  const day = Number(m[2]);
+  return month && day >= 1 && day <= 31 ? `${month} ${day}` : null;
+}
+
+/** NOAA names stations in capitals ("MANHATTAN", "WICHITA AP"); show "Manhattan, KS", "Wichita Airport, KS". */
+export function stationPlaceName(station: Pick<FreezeStation, 'name' | 'state'>): string {
+  const words = station.name
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => (/^[nsew]{1,3}$/.test(w) ? w.toUpperCase() : w === 'ap' ? 'Airport' : w.charAt(0).toUpperCase() + w.slice(1)));
+  return station.state ? `${words.join(' ')}, ${station.state}` : words.join(' ');
+}
