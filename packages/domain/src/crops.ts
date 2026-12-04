@@ -31,6 +31,8 @@ export interface Crop {
   height: { class: HeightClass; source: string | null };
   /** Cited spacing when grown up a trellis. Only present where a source gives it. */
   trellis?: { inRowIn: Range; betweenRowsIn: Range; source: string };
+  /** Whether the crop needs, or can use, a trellis or poles. Only present where a source says so. */
+  support?: { need: 'needed' | 'optional'; source: string };
   /** Key into the file's `sources` map. Null only for a user's custom crop ("your numbers"). */
   source: string | null;
 }
@@ -118,6 +120,12 @@ export function validateCrop(input: unknown, knownSources: ReadonlySet<string>):
       checkRange(t.inRowIn, 'spacingInRowIn', false, errors);
       checkRange(t.betweenRowsIn, 'spacingBetweenRowsIn', false, errors);
     }
+  }
+
+  if (input.support !== undefined) {
+    const sp = input.support;
+    if (!isRecord(sp) || (sp.need !== 'needed' && sp.need !== 'optional') || typeof sp.source !== 'string' || !knownSources.has(sp.source))
+      errors.push('support needs need "needed" or "optional" and a known source');
   }
 
   const isCustom = typeof id === 'string' && id.startsWith('custom-');

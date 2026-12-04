@@ -1,0 +1,36 @@
+{
+  "$comment": "Vegetable pairs named by extension guides. evidence 'research' = the guide cites studies or intercropping practice; 'guidance' = the guide gives it as traditional advice (University of Arizona says companion planting is not a proven science). a sorts before b, so each pair appears once.",
+  "sources": {
+    "umn": {"title": "Companion planting in home gardens", "publisher": "University of Minnesota Extension", "url": "https://extension.umn.edu/planting-and-growing-guides/companion-planting-home-gardens", "note": "Reviewed 2026. Examples backed by research."},
+    "umass": {"title": "Companion Planting in the Vegetable Garden", "publisher": "UMass Amherst Center for Agriculture, Food, and the Environment", "url": "https://www.umass.edu/agriculture-food-environment/home-lawn-garden/fact-sheets/companion-planting-in-vegetable-garden"},
+    "arizona": {"title": "The Art of Companion Planting", "publisher": "University of Arizona Cooperative Extension, Yavapai County Master Gardeners", "url": "https://extension.arizona.edu/sites/default/files/attachment/CompanionPlantingApr2023.pdf", "note": "Says companion planting is not a proven science; pairs are guidance."}
+  },
+  "pairs": [
+    {"a": "beans-pole", "b": "sweet-corn", "relation": "good", "reason": "Three sisters: corn gives pole beans a stalk to climb and beans add nitrogen.", "evidence": "research", "source": "umn"},
+    {"a": "squash-winter", "b": "sweet-corn", "relation": "good", "reason": "Three sisters: corn, pole beans and winter squash.", "evidence": "research", "source": "umass"},
+    {"a": "beans-pole", "b": "squash-winter", "relation": "good", "reason": "Three sisters: corn, pole beans and winter squash.", "evidence": "research", "source": "umass"},
+    {"a": "squash-summer", "b": "sweet-corn", "relation": "good", "reason": "Three sisters as corn, pole beans and summer squash.", "evidence": "guidance", "source": "arizona"},
+    {"a": "beans-pole", "b": "squash-summer", "relation": "good", "reason": "Three sisters as corn, pole beans and summer squash.", "evidence": "guidance", "source": "arizona"},
+    {"a": "carrots", "b": "radish-spring", "relation": "good", "reason": "Side by side saves space: radishes are pulled before carrots need the room.", "evidence": "research", "source": "umn"},
+    {"a": "carrots", "b": "radish-fall", "relation": "good", "reason": "Side by side saves space: radishes are pulled before carrots need the room.", "evidence": "research", "source": "umn"},
+    {"a": "lettuce", "b": "tomato", "relation": "good", "reason": "Intercropping: lettuce grows under tomatoes.", "evidence": "research", "source": "umass"},
+    {"a": "eggplant", "b": "lettuce", "relation": "good", "reason": "Intercropping: lettuce grows under eggplant.", "evidence": "research", "source": "umass"},
+    {"a": "beets", "b": "broccoli", "relation": "good", "reason": "Intercropping: beets between broccoli.", "evidence": "research", "source": "umass"},
+    {"a": "broccoli", "b": "onion-sets", "relation": "good", "reason": "In an Iowa study, onion nearby reduced cabbage looper and cabbageworm damage on broccoli.", "evidence": "research", "source": "umn"},
+    {"a": "broccoli", "b": "onion-plants", "relation": "good", "reason": "In an Iowa study, onion nearby reduced cabbage looper and cabbageworm damage on broccoli.", "evidence": "research", "source": "umn"},
+    {"a": "cabbage", "b": "onion-sets", "relation": "good", "reason": "In an Iowa study, onion nearby reduced cabbageworm damage on cabbage.", "evidence": "research", "source": "umn"},
+    {"a": "cabbage", "b": "onion-plants", "relation": "good", "reason": "In an Iowa study, onion nearby reduced cabbageworm damage on cabbage.", "evidence": "research", "source": "umn"},
+    {"a": "beans-pole", "b": "cabbage", "relation": "good", "reason": "Shade from pole beans can help keep cabbage from bolting.", "evidence": "guidance", "source": "arizona"},
+    {"a": "carrots", "b": "tomato", "relation": "good", "reason": "Taller tomatoes shade carrots growing under them.", "evidence": "guidance", "source": "arizona"},
+    {"a": "beans-bush", "b": "tomato", "relation": "avoid", "reason": "Tomatoes will likely shade out bush beans, which need full sun.", "evidence": "guidance", "source": "arizona"},
+    {"a": "eggplant", "b": "fennel", "relation": "avoid", "reason": "Fennel produces a chemical that slows nightshade growth.", "evidence": "guidance", "source": "arizona"},
+    {"a": "beans-bush", "b": "garlic", "relation": "avoid", "reason": "Beans do not do well with the onion family.", "evidence": "guidance", "source": "arizona"},
+    {"a": "beans-bush", "b": "leeks", "relation": "avoid", "reason": "Beans do not do well with the onion family.", "evidence": "guidance", "source": "arizona"},
+    {"a": "beans-bush", "b": "onion-plants", "relation": "avoid", "reason": "Beans do not do well with the onion family.", "evidence": "guidance", "source": "arizona"},
+    {"a": "beans-bush", "b": "onion-sets", "relation": "avoid", "reason": "Beans do not do well with the onion family.", "evidence": "guidance", "source": "arizona"},
+    {"a": "beans-pole", "b": "garlic", "relation": "avoid", "reason": "Beans do not do well with the onion family.", "evidence": "guidance", "source": "arizona"},
+    {"a": "beans-pole", "b": "leeks", "relation": "avoid", "reason": "Beans do not do well with the onion family.", "evidence": "guidance", "source": "arizona"},
+    {"a": "beans-pole", "b": "onion-plants", "relation": "avoid", "reason": "Beans do not do well with the onion family.", "evidence": "guidance", "source": "arizona"},
+    {"a": "beans-pole", "b": "onion-sets", "relation": "avoid", "reason": "Beans do not do well with the onion family.", "evidence": "guidance", "source": "arizona"}
+  ]
+}

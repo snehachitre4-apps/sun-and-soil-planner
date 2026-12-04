@@ -58,6 +58,18 @@ guide we found lists heights per crop. Users can override the height for each pl
 always counts as tall. Trellised cucumbers and tomatoes use the trellis spacing from
 [Colorado State GardenNotes #713](https://extension.colostate.edu/resource/block-style-layout-in-raised-bed-vegetable-gardens/).
 
+### Companion plants and support
+
+`data/companions.json` lists 26 vegetable pairs to plant together or keep apart, each with a reason and its source:
+[University of Minnesota Extension](https://extension.umn.edu/planting-and-growing-guides/companion-planting-home-gardens),
+[UMass Amherst](https://www.umass.edu/agriculture-food-environment/home-lawn-garden/fact-sheets/companion-planting-in-vegetable-garden)
+and [University of Arizona Extension](https://extension.arizona.edu/sites/default/files/attachment/CompanionPlantingApr2023.pdf).
+Each pair is marked `research` (the guide cites studies or intercropping practice) or `guidance` (traditional advice).
+Popular companion charts were not used, because these guides say most of them are not backed by research.
+
+Pole beans are marked as needing support, and cucumbers and tomatoes as able to use a trellis. When a bed is nearly
+full, the app suggests trellising and shows the space it would free.
+
 ## License
 
 MIT
