@@ -1,4 +1,4 @@
-import { BED_MAX_IN, BED_MIN_IN, isZip, type BedSetup, type ClimateResult } from '@sun-and-soil/domain';
+import { BED_MAX_IN, BED_MIN_IN, HEIGHT_CLASSES, isZip, type BedSetup, type ClimateResult, type CustomCrop } from '@sun-and-soil/domain';
 
 /**
  * Setup answers saved on this device, so a guest never types them twice.
@@ -8,6 +8,16 @@ export interface SavedSetup {
   zip?: string;
   climate?: ClimateResult;
   bed?: BedSetup;
+  /** What the user wants to grow in this bed. */
+  plantings?: SavedPlanting[];
+  /** Crops the user added with their own spacing ("your numbers"). */
+  customCrops?: CustomCrop[];
+}
+
+export interface SavedPlanting {
+  cropId: string;
+  quantity: number;
+  trellised: boolean;
 }
 
 const KEY = 'sun-and-soil:setup:v1';
@@ -36,6 +46,22 @@ export function loadSetup(): SavedSetup {
       orientation: b.orientation,
       ...(Number.isInteger(b.headingDeg) && b.headingDeg! >= 0 && b.headingDeg! < 360 ? { headingDeg: b.headingDeg } : {})
     };
+  if (Array.isArray(r.customCrops))
+    out.customCrops = (r.customCrops as CustomCrop[]).filter(
+      (c) =>
+        c?.custom === true &&
+        typeof c.id === 'string' &&
+        c.id.startsWith('custom-') &&
+        typeof c.name === 'string' &&
+        typeof c.spacingInRowIn?.min === 'number' &&
+        c.spacingInRowIn.min >= 1 &&
+        c.spacingInRowIn.min <= 120 &&
+        HEIGHT_CLASSES.includes(c.height?.class)
+    );
+  if (Array.isArray(r.plantings))
+    out.plantings = (r.plantings as SavedPlanting[]).filter(
+      (p) => typeof p?.cropId === 'string' && Number.isInteger(p.quantity) && p.quantity >= 1 && p.quantity <= 500 && typeof p.trellised === 'boolean'
+    );
   return out;
 }
 

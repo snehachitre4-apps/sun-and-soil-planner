@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
   import {
     BED_PRESETS,
     bedAreaSqFt,
@@ -26,7 +27,6 @@
   let widthIn = $state('');
   let orientation = $state<BedOrientation | null>(null);
   let tried = $state(false);
-  let saved = $state(false);
   let hasZip = $state(true);
   /** The long side's heading, when measured with the phone's compass. */
   let headingDeg = $state<number | null>(null);
@@ -90,14 +90,12 @@
     if (compass?.live == null) return;
     headingDeg = compass.live;
     orientation = bedOrientation(compass.live);
-    saved = false;
     closeCompass();
   }
 
   function pickDirection(d: BedOrientation) {
     orientation = d;
     headingDeg = null; // picked by hand, so drop any measured heading
-    saved = false;
   }
 
   const words = (o: BedOrientation) => (o === 'east-west' ? 'east to west' : 'north to south');
@@ -106,7 +104,7 @@
     tried = true;
     if (!bed || !orientation) return;
     saveSetup({ bed: { lengthIn: bed.lengthIn, widthIn: bed.widthIn, orientation, ...(headingDeg !== null ? { headingDeg } : {}) } });
-    saved = true;
+    goto('/grow');
   }
 
   const DIRECTIONS: { id: BedOrientation; label: string }[] = [
@@ -128,12 +126,12 @@
       <legend class="visually-hidden">Bed size</legend>
       <div class="sizes">
         {#each BED_PRESETS as p (p.id)}
-          <button type="button" class="pick" aria-pressed={choice === p.id} onclick={() => ((choice = p.id), (saved = false))}>
+          <button type="button" class="pick" aria-pressed={choice === p.id} onclick={() => (choice = p.id)}>
             <span class="big">{bedSizeLabel(p)}</span>
             <span class="sub">{bedAreaSqFt(p)} sq ft</span>
           </button>
         {/each}
-        <button type="button" class="pick" aria-pressed={choice === 'other'} onclick={() => ((choice = 'other'), (saved = false))}>
+        <button type="button" class="pick" aria-pressed={choice === 'other'} onclick={() => (choice = 'other')}>
           <span class="big">Other size</span>
           <span class="sub">feet and inches</span>
         </button>
@@ -145,15 +143,15 @@
         <fieldset class="side">
           <legend>Length</legend>
           <div class="ftin">
-            <label><input class="field" inputmode="decimal" aria-label="Length, feet" bind:value={lengthFt} oninput={() => (saved = false)} /> ft</label>
-            <label><input class="field" inputmode="decimal" aria-label="Length, inches" bind:value={lengthIn} oninput={() => (saved = false)} /> in</label>
+            <label><input class="field" inputmode="decimal" aria-label="Length, feet" bind:value={lengthFt} /> ft</label>
+            <label><input class="field" inputmode="decimal" aria-label="Length, inches" bind:value={lengthIn} /> in</label>
           </div>
         </fieldset>
         <fieldset class="side">
           <legend>Width</legend>
           <div class="ftin">
-            <label><input class="field" inputmode="decimal" aria-label="Width, feet" bind:value={widthFt} oninput={() => (saved = false)} /> ft</label>
-            <label><input class="field" inputmode="decimal" aria-label="Width, inches" bind:value={widthIn} oninput={() => (saved = false)} /> in</label>
+            <label><input class="field" inputmode="decimal" aria-label="Width, feet" bind:value={widthFt} /> ft</label>
+            <label><input class="field" inputmode="decimal" aria-label="Width, inches" bind:value={widthIn} /> in</label>
           </div>
         </fieldset>
       </div>
@@ -219,12 +217,6 @@
 
   {#snippet answer()}
     <BedPreview {bed} {orientation} />
-    {#if saved && bed && orientation}
-      <p class="saved" role="status">
-        Saved on this device: a {bedSizeLabel(bed)} bed, long side running {words(orientation)}.
-        Choosing what to grow is step 3.
-      </p>
-    {/if}
   {/snippet}
 </SetupFrame>
 
@@ -363,13 +355,6 @@
   }
   a {
     color: var(--accent);
-  }
-  .saved {
-    margin: 0;
-    padding: 12px 0;
-    border-top: 2px solid var(--accent);
-    border-bottom: 1px solid var(--line);
-    font-weight: 600;
   }
   @media (min-width: 900px) {
     .actions .btn-primary {

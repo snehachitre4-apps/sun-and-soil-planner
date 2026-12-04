@@ -14,8 +14,11 @@ export interface Bed {
   widthIn: number;
 }
 
-export interface Planting {
-  crop: Crop;
+/** What the space math needs from a crop. Cited crops and a user's own crops both have it. */
+export type SpacedCrop = Pick<Crop, 'id' | 'name' | 'spacingInRowIn' | 'spacingBetweenRowsIn' | 'trellis'>;
+
+export interface Planting<C extends SpacedCrop = Crop> {
+  crop: C;
   quantity: number;
   /** Grown up a trellis. Uses the crop's cited trellis spacing when it has one. */
   trellised?: boolean;
@@ -63,7 +66,7 @@ export function validateBed(bed: Bed): void {
  * A trellised plant uses the crop's cited trellis spacing (in-row times between-row) when it has one;
  * otherwise trellising does not change the space it needs.
  */
-export function footprintSqIn(crop: Crop, style: SpacingStyle, at: 'tightest' | 'typical', trellised = false): number {
+export function footprintSqIn(crop: SpacedCrop, style: SpacingStyle, at: 'tightest' | 'typical', trellised = false): number {
   const pick = at === 'tightest' ? (r: Range) => r.min : mid;
   if (trellised && crop.trellis) return pick(crop.trellis.inRowIn) * pick(crop.trellis.betweenRowsIn);
   const inRow = pick(crop.spacingInRowIn);
@@ -75,7 +78,7 @@ export function footprintSqIn(crop: Crop, style: SpacingStyle, at: 'tightest' | 
  * Status: "over" when the plants do not fit even at the tightest spacing, "tight" when they fit
  * only tighter than typical, "near" when typical spacing uses 90% or more, otherwise "ok".
  */
-export function checkCapacity(bed: Bed, plantings: readonly Planting[], style: SpacingStyle): CapacityReport {
+export function checkCapacity(bed: Bed, plantings: readonly Planting<SpacedCrop>[], style: SpacingStyle): CapacityReport {
   validateBed(bed);
   const bedAreaSqIn = bed.lengthIn * bed.widthIn;
   const shortSide = Math.min(bed.lengthIn, bed.widthIn);
@@ -106,8 +109,8 @@ export function checkCapacity(bed: Bed, plantings: readonly Planting[], style: S
 /** How many more plants of a crop fit in the space left, at typical spacing. */
 export function remainingFit(
   bed: Bed,
-  plantings: readonly Planting[],
-  crop: Crop,
+  plantings: readonly Planting<SpacedCrop>[],
+  crop: SpacedCrop,
   style: SpacingStyle,
   trellised = false
 ): number {
