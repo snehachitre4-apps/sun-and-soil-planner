@@ -1,0 +1,68 @@
+import { sql } from 'drizzle-orm';
+import { boolean, char, check, doublePrecision, index, integer, pgTable, smallint, text } from 'drizzle-orm/pg-core';
+
+/*
+ * Climate reference tables, filled from official files by the loader (checkpoint 8b).
+ * Gardens, beds, plantings, seeds and the care log arrive with sign-in in checkpoint 13,
+ * because every one of them belongs to a user.
+ */
+
+/** USDA 2023 Plant Hardiness Zone per ZIP code (PRISM, Oregon State University). */
+export const zipZones = pgTable(
+  'zip_zones',
+  {
+    zip: char('zip', { length: 5 }).primaryKey(),
+    zone: text('zone').notNull(),
+    tempLowF: smallint('temp_low_f').notNull(),
+    tempHighF: smallint('temp_high_f').notNull(),
+  },
+  (t) => [
+    check('zip_zones_zip_digits', sql`${t.zip} ~ '^[0-9]{5}$'`),
+    check('zip_zones_zone_label', sql`${t.zone} ~ '^(1[0-3]|[1-9])[ab]$'`),
+    check('zip_zones_range_5f', sql`${t.tempHighF} - ${t.tempLowF} = 5`),
+  ],
+);
+
+/** Centre point of each ZIP code area (US Census ZCTA gazetteer), for "use my location". */
+export const zipLocations = pgTable(
+  'zip_locations',
+  {
+    zip: char('zip', { length: 5 }).primaryKey(),
+    latitude: doublePrecision('latitude').notNull(),
+    longitude: doublePrecision('longitude').notNull(),
+  },
+  (t) => [
+    check('zip_locations_zip_digits', sql`${t.zip} ~ '^[0-9]{5}$'`),
+    check('zip_locations_lat', sql`${t.latitude} between -90 and 90`),
+    check('zip_locations_lon', sql`${t.longitude} between -180 and 180`),
+    index('zip_locations_lat_idx').on(t.latitude),
+  ],
+);
+
+/** NOAA 1991-2020 normals: 50% dates of the last spring and first fall 32 °F night per station. */
+export const freezeStations = pgTable(
+  'freeze_stations',
+  {
+    stationId: text('station_id').primaryKey(),
+    name: text('name').notNull(),
+    state: char('state', { length: 2 }).notNull(),
+    latitude: doublePrecision('latitude').notNull(),
+    longitude: doublePrecision('longitude').notNull(),
+    elevationFt: integer('elevation_ft').notNull(),
+    lastSpring32F: char('last_spring_32f', { length: 5 }),
+    firstFall32F: char('first_fall_32f', { length: 5 }),
+    frostFree: boolean('frost_free').notNull().default(false),
+  },
+  (t) => [
+    check('freeze_stations_lat', sql`${t.latitude} between -90 and 90`),
+    check('freeze_stations_lon', sql`${t.longitude} between -180 and 180`),
+    check('freeze_stations_dates_format', sql`${t.lastSpring32F} ~ '^[0-1][0-9]-[0-3][0-9]$' and ${t.firstFall32F} ~ '^[0-1][0-9]-[0-3][0-9]$'`),
+    // A station either has both dates or is frost-free with neither.
+    check(
+      'freeze_stations_dates_or_frost_free',
+      sql`(${t.frostFree} and ${t.lastSpring32F} is null and ${t.firstFall32F} is null)
+        or (not ${t.frostFree} and ${t.lastSpring32F} is not null and ${t.firstFall32F} is not null)`,
+    ),
+    index('freeze_stations_lat_idx').on(t.latitude),
+  ],
+);

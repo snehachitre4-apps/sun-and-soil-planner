@@ -8,18 +8,23 @@ Plan a vegetable bed from your gardening zone, frost dates, sun and the seeds yo
 
 - **Web:** SvelteKit (Svelte 5, TypeScript)
 - **API:** Fastify (Node.js, TypeScript)
-- **Database (from checkpoint 8):** PostgreSQL + Drizzle, run locally with Docker Compose
+- **Database:** PostgreSQL 18 + Drizzle ORM, run locally with Docker Compose, Neon when deployed
 - **Tests:** Vitest, later Playwright
 
 ## Run it locally
 
-Needs Node.js 22.17 or newer.
+Needs Node.js 22.17 or newer, and [Docker Desktop](https://www.docker.com/products/docker-desktop/) for the database.
 
 ```bash
 npm install
-cp .env.example .env    # optional; the defaults work
+cp .env.example .env    # Windows Command Prompt: copy .env.example .env
+npm run db:up           # starts PostgreSQL in Docker and waits until it is ready
+npm run db:migrate      # creates the tables
 npm run dev             # API on http://127.0.0.1:3001, web on http://localhost:5173
 ```
+
+The API also runs without a database: crops and bed checks work, and `/api/health` reports the
+database as `not-configured`.
 
 Other commands:
 
@@ -27,7 +32,42 @@ Other commands:
 npm run verify          # type checks, then all tests (run before each commit)
 npm test                # unit and route tests
 npm run check           # type checks for every workspace
+npm run db:down         # stops the database; your data stays in the Docker volume
 ```
+
+## Database and Docker
+
+PostgreSQL runs in a Docker container defined in `docker-compose.yml`, not as a program installed on the
+computer. Why:
+
+- **One command each way:** `npm run db:up` and `npm run db:down`. No installer, background service or PATH setup.
+- **Same version everywhere:** the compose file pins PostgreSQL 18, so every computer and the CI runner get the
+  same database. The deployed app uses [Neon](https://neon.com), which also runs PostgreSQL.
+- **Easy reset:** data lives in the named volume `sun-and-soil-pgdata`. Removing that volume gives a clean
+  database; nothing else is left on the computer.
+- **No clashes:** each project has its own container, port and volume.
+
+Tables are defined in TypeScript with [Drizzle ORM](https://orm.drizzle.team) in `apps/api/src/db/schema.ts`.
+`npm run db:generate -w apps/api` writes a SQL migration into `apps/api/drizzle/` after a schema change, and
+`npm run db:migrate` applies it. Check constraints repeat the key rules (zone labels 1a to 13b, 5 °F zone
+ranges, MM-DD dates, a station has both freeze dates or is frost-free), so bad rows are refused by the
+database too. Tests run the real migrations against [PGlite](https://pglite.dev), PostgreSQL compiled to
+WebAssembly, so `npm test` needs no Docker.
+
+**Memory on Windows.** Docker Desktop runs containers in a WSL 2 virtual machine, which by default may use
+up to half the computer's memory (the "Vmmem" process in Task Manager). The database container is capped at
+512 MB in `docker-compose.yml`. To cap the whole virtual machine, create `%UserProfile%\.wslconfig` with:
+
+```ini
+[wsl2]
+memory=2GB
+```
+
+then run `wsl --shutdown` and restart Docker Desktop. Quit Docker Desktop when you are not working on the project.
+
+**"Ports are not available" on `db:up`.** Port 5432 is taken by another PostgreSQL or reserved by Windows.
+In `.env`, change `POSTGRES_PORT` and the port in `DATABASE_URL` to the same free port (for example 15432) and run
+`npm run db:up` again. `netsh interface ipv4 show excludedportrange protocol=tcp` lists the ports Windows reserves.
 
 ## Repo layout
 
@@ -127,6 +167,36 @@ Example:
 curl -X POST http://127.0.0.1:3001/api/beds/check -H "content-type: application/json" \
   -d '{"bed":{"lengthIn":96,"widthIn":48,"headingDeg":90},"plantings":[{"cropId":"tomato","quantity":4}]}'
 ```
+
+## Why it is built this way
+
+Each decision, the reason, and what was weighed against it. New rows are added as the project grows.
+
+| Decision | Why | Considered instead |
+| --- | --- | --- |
+| Rules and cited data, not machine learning | Every answer can be traced to a formula or an extension guide, and tested against known values | A trained model, which could not show where an answer came from |
+| TypeScript everywhere | One language for the web app, API and rules; the web app and API share the same rule code and types | A separate backend language |
+| npm workspaces monorepo with `packages/domain` | Garden rules live in one pure, tested package that both the API and the web app use | Rules inside API routes, which the browser could not reuse |
+| SvelteKit for the web app | Small, fast pages and simple components; it builds an installable web app (PWA) | React or Next.js, which ship more JavaScript for this size of app |
+| Installable web app (PWA), not a store app | Friends add it to their home screen on iPhone or Android for free; one codebase; no store fees or reviews | React Native, which needs a separate web version and an Apple developer account |
+| Fastify for the API | Fast, built-in JSON Schema validation, and `inject()` tests without opening a port | Express, which needs extra packages for validation |
+| Optional sign-in, guest first | Anyone can try it with no account; friends who come back all season can save gardens | Required sign-in, which adds friction for a first visit |
+| K-State MF315 for crop data | A Kansas extension guide with one consistent table for about 40 vegetables | Popular seed-company charts, which vary and rarely cite sources |
+| Block spacing by default (CSU GardenNotes #713) | Raised beds are planted in blocks, not farm rows; row spacing would waste half the bed | MF315 row spacing only |
+| Companion pairs only from extension guides, labelled research or guidance | Most popular companion charts are not backed by research, so the app says how strong each claim is | Large companion charts from blogs |
+| NOAA solar position formulas | The method behind the NOAA Solar Calculator, accurate to well under a degree | A weather or sun API, which would add limits and a network call |
+| NREL Solar Position Algorithm for test fixtures | An independent, more precise method; NOAA's calculator website could not be reached by automated tools | Copying values by hand from the NOAA calculator |
+| Sun classes from University of Illinois Extension | Clear hour bands (6+, 4 to 6, 2 to 4, under 2) from a cited source | Unsourced "full sun / part shade" labels |
+| USDA 2023 zone table (PRISM) and NOAA 1991-2020 freeze normals | Official, free, and the current versions; the app shows the station and its distance | Open-Meteo or other weather APIs, which give forecasts, not official zones or normals |
+| NOAA files from its AWS open-data mirror | NOAA's own site blocks automated downloads; the mirror has the same files | Scraping the NOAA website |
+| PostgreSQL | Reliable, free, and the same database locally and on Neon | SQLite, which Neon and most hosts do not run |
+| PostgreSQL in Docker locally | One command to start or stop, a pinned version, an easy reset, and no clashes with other projects | Installing PostgreSQL on Windows |
+| Drizzle ORM | Typed queries that stay close to SQL, and migrations as plain SQL files that can be read and reviewed | Prisma (own schema language, further from SQL), TypeORM, Sequelize, Kysely |
+| PGlite in tests | Runs the real migrations in memory, so tests need no Docker and run in CI | Mocking the database, which would not test the SQL |
+| Check constraints in the database | Bad rows are refused even if a bug slips past the code | Validation in code only |
+| Render (API) and Neon (database) free tiers | Free for a small app shared with friends; the worst case is a pause until next month, never a bill | Paid hosting |
+| Feet, inches and °F only | The app is for US gardeners | Unit switching, which adds screens and tests |
+| One branch and pull request per checkpoint | Small, reviewed, tested steps with a written record of what changed and why | Committing straight to main |
 
 ## License
 

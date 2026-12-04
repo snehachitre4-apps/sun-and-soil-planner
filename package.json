@@ -16,7 +16,10 @@
     "dev": "concurrently -n api,web -c green,yellow \"npm run dev -w apps/api\" \"npm run dev -w apps/web\"",
     "check": "npm run check --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "verify": "npm run check && npm test"
+    "verify": "npm run check && npm test",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:migrate": "npm run db:migrate -w apps/api"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"

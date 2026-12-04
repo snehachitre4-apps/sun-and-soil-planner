@@ -1,5 +1,6 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import { notLoadedClimateStore, type ClimateStore } from './climate-store.js';
+import type { DbConnection } from './db/client.js';
 import { loadReferenceData, type ReferenceData } from './reference-data.js';
 import { bedCheckRoutes } from './routes/bed-check.js';
 import { climateRoutes } from './routes/climate.js';
@@ -8,6 +9,8 @@ import { referenceRoutes } from './routes/reference.js';
 export interface HealthResponse {
   status: 'ok';
   service: 'sun-and-soil-api';
+  /** "not-configured" when DATABASE_URL is not set. */
+  database: 'ok' | 'down' | 'not-configured';
   time: string;
 }
 
@@ -16,7 +19,7 @@ export interface HealthResponse {
  * with app.inject() and no open port.
  */
 export function buildApp(
-  options: { logger?: boolean; climate?: ClimateStore; data?: ReferenceData } = {},
+  options: { logger?: boolean; climate?: ClimateStore; data?: ReferenceData; db?: DbConnection } = {},
 ): FastifyInstance {
   const app = Fastify({
     logger: options.logger ?? false,
@@ -44,10 +47,11 @@ export function buildApp(
         response: {
           200: {
             type: 'object',
-            required: ['status', 'service', 'time'],
+            required: ['status', 'service', 'database', 'time'],
             properties: {
               status: { type: 'string', const: 'ok' },
               service: { type: 'string' },
+              database: { type: 'string', enum: ['ok', 'down', 'not-configured'] },
               time: { type: 'string', format: 'date-time' }
             }
           }
@@ -57,6 +61,7 @@ export function buildApp(
     async (): Promise<HealthResponse> => ({
       status: 'ok',
       service: 'sun-and-soil-api',
+      database: options.db ? ((await options.db.ping()) ? 'ok' : 'down') : 'not-configured',
       time: new Date().toISOString()
     })
   );
