@@ -77,7 +77,8 @@ In `.env`, change `POSTGRES_PORT` and the port in `DATABASE_URL` to the same fre
 apps/api    Fastify API (routes under /api)
 apps/web    SvelteKit app; in dev, /api requests are proxied to the API
             src/lib/theme.css holds the colours and fonts; src/routes/+page.svelte is setup step 1,
-            src/routes/bed/+page.svelte is step 2 (bed size and direction)
+            src/routes/bed/+page.svelte is step 2 (bed size and direction),
+            src/routes/grow/+page.svelte is step 3 (pick crops, live fit meter)
 packages/domain   pure, tested garden rules shared by the API and web app
 data/crops.json   crop reference data, every record cited
 ```
@@ -234,6 +235,8 @@ Each decision, the reason, and what was weighed against it. New rows are added a
 | Setup answers saved in the browser for guests | Nobody types their ZIP or bed size twice, with no account needed; signed-in users will save them with their garden | Asking again on every visit, or requiring sign-in |
 | Bed size rules in `packages/domain/src/bed.ts` | Feet-and-inches parsing and the 1 to 100 ft limits are tested once and match the API's bed check | Checking sizes only in the form |
 | Phone compass through the browser's device-orientation events | No app install; on phones it reads the bed's direction in a tap, and the exact heading is kept for the sun math. It is hidden on computers, which have no compass | Asking beginners to work out compass directions themselves |
+| Live fit meter on step 3, with the smallest fix when too full | Beginners see straight away whether plants fit and the one change that fixes it (fewest plants of one crop, or a trellis where a guide gives trellis spacing) | Checking only at the end |
+| "Your numbers" for crops not in the guides | Users can grow anything; the app never invents a source, so these are clearly marked | Only the 43 cited crops, or unlabelled custom values |
 | No bed size pre-selected | A beginner picks their real bed instead of keeping a default that may be wrong | Starting with 4 × 8 ft filled in |
 | One branch and pull request per checkpoint | Small, reviewed, tested steps with a written record of what changed and why | Committing straight to main |
 
