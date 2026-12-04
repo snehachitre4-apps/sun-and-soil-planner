@@ -1,0 +1,42 @@
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment and secrets (keep .env.example)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Node, SvelteKit, Vite
+node_modules/
+.svelte-kit/
+.vite/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Test output
+test-results/
+playwright-report/
+
+# Databases and local data
+*.sqlite
+*.sqlite3
+*.db
+pgdata/
+docker-data/
+data/raw/
+
+# Logs and temp files
+*.log
+npm-debug.log*
+yarn-error.log*
+tmp/
+temp/
