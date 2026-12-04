@@ -101,3 +101,95 @@ h3 {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* ---------- Shared pieces for setup screens ---------- */
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.btn-primary,
+.btn-outline {
+  min-height: 52px;
+  padding: 0 20px;
+  border-radius: var(--radius);
+  font-size: 17px;
+  font-weight: 700;
+}
+.btn-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 2px solid var(--accent);
+}
+.btn-outline {
+  background: var(--surface);
+  color: var(--accent);
+  border: 2px solid var(--accent);
+}
+
+.link {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 600;
+  background: transparent;
+  border: 0;
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.muted {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* A divider list: label on the left, value on the right. */
+.facts {
+  display: flex;
+  flex-direction: column;
+}
+.facts .item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.facts .item:first-child {
+  border-top: 1px solid var(--line);
+}
+.facts .label {
+  font-size: 16px;
+  color: var(--muted);
+}
+.facts .value {
+  font-size: 18px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.field {
+  min-width: 0;
+  min-height: 52px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 20px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+.field[aria-invalid='true'] {
+  border-color: var(--danger);
+}
