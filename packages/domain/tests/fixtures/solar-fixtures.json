@@ -1,0 +1,85 @@
+{
+  "source": "NREL Solar Position Algorithm (Reda and Andreas 2004) via pvlib 0.16.1, spa_python, altitude 0 m, 12 C",
+  "cases": [
+    {
+      "name": "Manhattan KS, June solstice noon",
+      "lat": 39.1836,
+      "lon": -96.5717,
+      "utc": "2026-06-21T18:30:00Z",
+      "elevationDeg": 74.253,
+      "azimuthDeg": 181.552
+    },
+    {
+      "name": "Manhattan KS, June solstice morning",
+      "lat": 39.1836,
+      "lon": -96.5717,
+      "utc": "2026-06-21T13:00:00Z",
+      "elevationDeg": 20.525,
+      "azimuthDeg": 75.919
+    },
+    {
+      "name": "Manhattan KS, December solstice noon",
+      "lat": 39.1836,
+      "lon": -96.5717,
+      "utc": "2026-12-21T18:30:00Z",
+      "elevationDeg": 27.396,
+      "azimuthDeg": 181.424
+    },
+    {
+      "name": "Olathe KS, March equinox afternoon",
+      "lat": 38.8814,
+      "lon": -94.8191,
+      "utc": "2026-03-20T21:00:00Z",
+      "elevationDeg": 37.726,
+      "azimuthDeg": 231.65
+    },
+    {
+      "name": "Olathe KS, September evening",
+      "lat": 38.8814,
+      "lon": -94.8191,
+      "utc": "2026-09-15T23:30:00Z",
+      "elevationDeg": 10.412,
+      "azimuthDeg": 265.13
+    },
+    {
+      "name": "Seattle WA, July morning",
+      "lat": 47.6062,
+      "lon": -122.3321,
+      "utc": "2026-07-04T16:00:00Z",
+      "elevationDeg": 34.377,
+      "azimuthDeg": 92.959
+    },
+    {
+      "name": "Miami FL, May noon",
+      "lat": 25.7617,
+      "lon": -80.1918,
+      "utc": "2026-05-10T17:30:00Z",
+      "elevationDeg": 81.461,
+      "azimuthDeg": 201.074
+    },
+    {
+      "name": "Honolulu HI, June noon (sun to the north)",
+      "lat": 21.3069,
+      "lon": -157.8583,
+      "utc": "2026-06-21T22:30:00Z",
+      "elevationDeg": 87.735,
+      "azimuthDeg": 19.802
+    },
+    {
+      "name": "Anchorage AK, June late evening",
+      "lat": 61.2181,
+      "lon": -149.9003,
+      "utc": "2026-06-21T07:00:00Z",
+      "elevationDeg": 2.452,
+      "azimuthDeg": 319.223
+    },
+    {
+      "name": "Phoenix AZ, October afternoon",
+      "lat": 33.4484,
+      "lon": -112.074,
+      "utc": "2026-10-01T22:00:00Z",
+      "elevationDeg": 36.859,
+      "azimuthDeg": 234.17
+    }
+  ]
+}

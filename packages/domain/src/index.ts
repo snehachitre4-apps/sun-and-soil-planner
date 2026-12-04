@@ -3,3 +3,4 @@ export * from './capacity.ts';
 export * from './layout.ts';
 export * from './companions.ts';
 export * from './tips.ts';
+export * from './sun.ts';

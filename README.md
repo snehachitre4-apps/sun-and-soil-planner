@@ -24,6 +24,7 @@ npm run dev             # API on http://127.0.0.1:3001, web on http://localhost:
 Other commands:
 
 ```bash
+npm run verify          # type checks, then all tests (run before each commit)
 npm test                # unit and route tests
 npm run check           # type checks for every workspace
 ```
@@ -69,6 +70,24 @@ Popular companion charts were not used, because these guides say most of them ar
 
 Pole beans are marked as needing support, and cucumbers and tomatoes as able to use a trellis. When a bed is nearly
 full, the app suggests trellising and shows the space it would free.
+
+### Sun and shade
+
+`packages/domain/src/sun.ts` finds the sun's height and compass direction with NOAA's
+[General Solar Position Calculations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF), the method behind the
+NOAA Solar Calculator. A bed's sun hours for a day come from checking the sun every 10 minutes: a step counts
+when the sun is above the horizon and above every shade object in that direction. A shade object blocks the
+sun below the angle arctan(height / distance), so a 6 ft fence 6 ft away blocks the sun below 45 degrees.
+The season view checks the 21st of April through September and reports the fewest sun hours.
+
+Sun classes follow University of Illinois Extension,
+[Gardening Terms Defined](https://extension.illinois.edu/news-releases/gardening-terms-defined):
+full sun 6 or more hours, part sun 4 to 6, part shade 2 to 4, full shade under 2.
+
+Golden fixtures in `packages/domain/tests/fixtures/solar-fixtures.json` come from NREL's Solar Position
+Algorithm (via pvlib), an independent and more precise method, for ten US places and dates. Tests fail if
+our angles differ by 0.1 degree or more; today they agree within 0.05 degree. The worked example from the
+SPA paper (Golden, CO, 17 October 2003) is tested too.
 
 ## License
 
