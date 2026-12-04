@@ -1,4 +1,5 @@
 import { buildApp } from './app.js';
+import { notLoadedClimateStore, postgresClimateStore, type ClimateStore } from './climate-store.js';
 import { connect } from './db/client.js';
 
 // Load the repo-root .env when it exists. Real environment variables win.
@@ -15,7 +16,19 @@ const port = Number(process.env.API_PORT ?? 3001);
 // crops and bed checks, and /api/health reports the database as "not-configured".
 const db = process.env.DATABASE_URL ? connect(process.env.DATABASE_URL) : undefined;
 
-const app = buildApp({ logger: true, db });
+// Climate lookups read the tables filled by `npm run db:load-climate`. Until then (or without a
+// database) /api/climate answers 503 and everything else still works.
+let climate: ClimateStore = notLoadedClimateStore;
+if (db) {
+  try {
+    climate = await postgresClimateStore(db.db);
+  } catch (error) {
+    console.warn(`Climate data unavailable: ${(error as Error).message}`);
+  }
+  if (!climate.ready) console.warn('Climate tables are empty. Run: npm run db:migrate && npm run db:load-climate');
+}
+
+const app = buildApp({ logger: true, db, climate });
 app.addHook('onClose', async () => {
   await db?.close();
 });
