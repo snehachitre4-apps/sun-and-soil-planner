@@ -20,11 +20,12 @@ npm install
 cp .env.example .env    # Windows Command Prompt: copy .env.example .env
 npm run db:up           # starts PostgreSQL in Docker and waits until it is ready
 npm run db:migrate      # creates the tables
+npm run db:load-climate # one time: downloads the zone, ZIP and frost files and loads them (about a minute)
 npm run dev             # API on http://127.0.0.1:3001, web on http://localhost:5173
 ```
 
-The API also runs without a database: crops and bed checks work, and `/api/health` reports the
-database as `not-configured`.
+The API also runs without a database: crops and bed checks work, `/api/health` reports the
+database as `not-configured`, and `/api/climate` answers 503 until the climate data is loaded.
 
 Other commands:
 
@@ -33,6 +34,7 @@ npm run verify          # type checks, then all tests (run before each commit)
 npm test                # unit and route tests
 npm run check           # type checks for every workspace
 npm run db:down         # stops the database; your data stays in the Docker volume
+npm run db:load-climate -- --refresh   # download the climate files again (new editions come about once a decade)
 ```
 
 ## Database and Docker
@@ -143,6 +145,21 @@ into a gardening zone and frost dates:
   spring and first fall 32 °F night. The app shows the station's name and distance. Stations with no 32 °F
   dates and a 365-day season (Honolulu, Miami) are shown as frost-free.
 
+**Loading the files.** `npm run db:load-climate` (`apps/api/scripts/load-climate.ts`) downloads each
+file once into `data/raw/` (git ignores it), checks every row with the rules above, and replaces the three
+climate tables in one transaction, so a failed load leaves the old data in place. It stops before writing
+if any file gives far fewer rows than the real one (a cut-off download or a changed format). The files:
+
+| Data | File | Rows kept |
+| --- | --- | --- |
+| Zones | PRISM `phzm_us/ak/hi/pr_zipcode_2023.csv` | 40,502 ZIP codes |
+| ZIP centres | Census `2026_Gaz_zcta_national.zip` (columns separated by `\|`) | 33,791 ZIP areas |
+| Frost dates | NOAA normals archive, 15,616 station files in one `.tar.gz` (54 MB) | 7,067 stations with 32 °F dates or frost-free |
+
+The NOAA archive is read as a stream, one station file at a time, so the 570 MB of unpacked files never
+sit in memory or on disk. The running API keeps the 7,067 stations in memory (under 2 MB) and queries
+ZIP rows per request; tests check it gives exactly the same answers as the in-memory lookup.
+
 Distances use the haversine formula; tests check it against GeographicLib's WGS84 geodesic within 0.5%.
 Golden rows in `packages/domain/tests/fixtures/climate-samples.json` are copied unchanged from the NOAA and
 PRISM files, for example Manhattan, KS: last spring freeze April 16, first fall freeze October 19.
@@ -159,7 +176,7 @@ looks up crops and calls them.
 | `GET /api/crops` | the cited crop list and its sources |
 | `GET /api/companions` | the companion pairs and their sources |
 | `POST /api/beds/check` | capacity, tall-north layout, companion warnings, support tips, and season sun hours when a location is sent |
-| `GET /api/climate?zip=66502` or `?lat=..&lon=..` | zone, nearest NOAA station, its frost dates and distance (503 until climate data is loaded in checkpoint 8) |
+| `GET /api/climate?zip=66502` or `?lat=..&lon=..` | zone, nearest NOAA station, its frost dates and distance (503 until `npm run db:load-climate` has run) |
 
 Example:
 
@@ -196,6 +213,11 @@ Each decision, the reason, and what was weighed against it. New rows are added a
 | Check constraints in the database | Bad rows are refused even if a bug slips past the code | Validation in code only |
 | Render (API) and Neon (database) free tiers | Free for a small app shared with friends; the worst case is a pause until next month, never a bill | Paid hosting |
 | Feet, inches and °F only | The app is for US gardeners | Unit switching, which adds screens and tests |
+| Download the climate files once and store them in PostgreSQL | Zones and frost dates are 30-year averages that change about once a decade, so lookups need no API keys, limits or network | Calling a climate or weather API on every lookup |
+| Replace the climate tables in one transaction, after a row-count check | A failed or partial download can never leave the app with half the data | Loading row by row straight into the live tables |
+| A small built-in tar reader for the NOAA archive | About 50 lines, tested, and no extra dependency; the popular tar packages released several versions a week at the time | The `tar` or `tar-stream` packages |
+| fflate to unzip the Census file | Tiny, no dependencies, MIT licensed; Node has no built-in unzip | Shelling out to `unzip`, which Windows may not have |
+| Stations kept in memory, ZIP rows queried | 7,067 stations fit in under 2 MB and the nearest-station math stays in the tested domain code | PostGIS, which is more setup than one distance search needs |
 | One branch and pull request per checkpoint | Small, reviewed, tested steps with a written record of what changed and why | Committing straight to main |
 
 ## License
