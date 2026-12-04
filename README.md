@@ -107,6 +107,27 @@ Distances use the haversine formula; tests check it against GeographicLib's WGS8
 Golden rows in `packages/domain/tests/fixtures/climate-samples.json` are copied unchanged from the NOAA and
 PRISM files, for example Manhattan, KS: last spring freeze April 16, first fall freeze October 19.
 
+## API
+
+All routes are under `/api`. Request bodies are checked with JSON Schema; unknown fields and out-of-range
+values get a 400 with a message. The rules themselves live in `packages/domain`, so the API only validates,
+looks up crops and calls them.
+
+| Route | What it returns |
+| --- | --- |
+| `GET /api/health` | `{ status: "ok" }` |
+| `GET /api/crops` | the cited crop list and its sources |
+| `GET /api/companions` | the companion pairs and their sources |
+| `POST /api/beds/check` | capacity, tall-north layout, companion warnings, support tips, and season sun hours when a location is sent |
+| `GET /api/climate?zip=66502` or `?lat=..&lon=..` | zone, nearest NOAA station, its frost dates and distance (503 until climate data is loaded in checkpoint 8) |
+
+Example:
+
+```bash
+curl -X POST http://127.0.0.1:3001/api/beds/check -H "content-type: application/json" \
+  -d '{"bed":{"lengthIn":96,"widthIn":48,"headingDeg":90},"plantings":[{"cropId":"tomato","quantity":4}]}'
+```
+
 ## License
 
 MIT

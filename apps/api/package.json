@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@sun-and-soil/domain": "*",
     "fastify": "^5.12.8"
   },
   "devDependencies": {
