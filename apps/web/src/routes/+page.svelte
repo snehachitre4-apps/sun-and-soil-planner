@@ -1,15 +1,27 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
   import { isZip, monthDayLabel, stationPlaceName } from '@sun-and-soil/domain';
+  import SetupFrame from '#lib/components/SetupFrame.svelte';
   import SproutLoader from '#lib/components/SproutLoader.svelte';
   import { lookUpClimate, type Lookup } from '#lib/climate.ts';
+  import { loadSetup, saveSetup } from '#lib/setup.ts';
 
   let zip = $state('');
   let touched = $state(false);
   let lookup = $state<Lookup>({ kind: 'idle' });
   let showWhy = $state(false);
+  let canUseLocation = $state(false);
 
   const zipError = $derived(touched && !isZip(zip.trim()) ? 'Type the 5 digits of your ZIP code.' : null);
-  const canUseLocation = typeof navigator !== 'undefined' && 'geolocation' in navigator;
+
+  // Zone and frost dates are a one-time setup: show what this device already saved.
+  onMount(() => {
+    canUseLocation = 'geolocation' in navigator;
+    const saved = loadSetup();
+    if (saved.zip) zip = saved.zip;
+    if (saved.climate) lookup = { kind: 'found', result: saved.climate };
+  });
 
   async function byZip(event: SubmitEvent) {
     event.preventDefault();
@@ -32,53 +44,56 @@
       { timeout: 10000, maximumAge: 600000 }
     );
   }
+
+  function next() {
+    if (lookup.kind !== 'found') return;
+    saveSetup({ zip: lookup.result.zip, climate: lookup.result });
+    goto('/bed');
+  }
 </script>
 
 <svelte:head>
   <title>Where is your garden? · Sun & Soil Planner</title>
 </svelte:head>
 
-<main>
-  <div class="steps" aria-hidden="true"><span class="on"></span><span></span><span></span></div>
+<SetupFrame step={1}>
+  {#snippet question()}
+    <h1>Where is your garden?</h1>
+    <p class="lead">Your ZIP code tells us your growing zone and frost dates.</p>
 
-  <div class="layout">
-  <div class="intro">
-  <p class="step">Step 1 of 3</p>
-  <h1>Where is your garden?</h1>
-  <p class="lead">Your ZIP code tells us your growing zone and frost dates.</p>
+    <form onsubmit={byZip} novalidate>
+      <label for="zip">ZIP code</label>
+      <div class="row">
+        <input
+          id="zip"
+          class="field"
+          name="zip"
+          inputmode="numeric"
+          autocomplete="postal-code"
+          maxlength="5"
+          bind:value={zip}
+          aria-invalid={zipError ? 'true' : undefined}
+          aria-describedby={zipError ? 'zip-error' : undefined}
+        />
+        <button type="submit" class="btn-outline">Look up</button>
+      </div>
+      {#if zipError}<p id="zip-error" class="error">{zipError}</p>{/if}
+    </form>
 
-  <form onsubmit={byZip} novalidate>
-    <label for="zip">ZIP code</label>
-    <div class="row">
-      <input
-        id="zip"
-        name="zip"
-        inputmode="numeric"
-        autocomplete="postal-code"
-        maxlength="5"
-        bind:value={zip}
-        aria-invalid={zipError ? 'true' : undefined}
-        aria-describedby={zipError ? 'zip-error' : undefined}
-      />
-      <button type="submit" class="secondary">Look up</button>
-    </div>
-    {#if zipError}<p id="zip-error" class="error">{zipError}</p>{/if}
-  </form>
+    {#if canUseLocation}
+      <button type="button" class="link" onclick={byLocation}>Use my location instead</button>
+    {/if}
+  {/snippet}
 
-  {#if canUseLocation}
-    <button type="button" class="link" onclick={byLocation}>Use my location instead</button>
-  {/if}
-  </div>
-
-  <div class="panel" aria-live="polite">
+  {#snippet answer()}
     {#if lookup.kind === 'loading'}
       <SproutLoader label="Finding your zone and frost dates…" />
     {:else if lookup.kind === 'problem'}
       <p class="error" role="alert">{lookup.message}</p>
     {:else if lookup.kind === 'found'}
       {@const r = lookup.result}
-      <section aria-label="Your growing conditions" class="result">
-        <div class="item first">
+      <section aria-label="Your growing conditions" class="facts">
+        <div class="item">
           <span class="label">Near {stationPlaceName(r.station)}</span>
           <span class="zone">{r.zone ? `Zone ${r.zone.label}` : 'Zone unknown'}</span>
         </div>
@@ -92,77 +107,34 @@
             <span class="label">First fall frost</span><span class="value">{monthDayLabel(r.station.firstFall32F)}</span>
           </div>
         {/if}
-        <p class="tip">
-          <strong>Zone</strong> means how cold your winters get. <strong>Frost dates</strong> are when nights usually
-          stop, and start, dropping below freezing.
-        </p>
-        <button type="button" class="link small" aria-expanded={showWhy} aria-controls="why" onclick={() => (showWhy = !showWhy)}>
-          {showWhy ? 'Hide where this comes from' : 'Where does this come from?'}
-        </button>
-        {#if showWhy}
-          <p id="why" class="why">
-            Zone: USDA 2023 Plant Hardiness Zone map for ZIP {r.zip} (USDA ARS and Oregon State PRISM).
-            Frost dates: the dates with a 50% chance of the last and first 32 °F night, from NOAA 1991–2020
-            climate normals at the {r.station.name} station, {r.stationDistanceMi} mi from the centre of your ZIP.
-          </p>
-        {/if}
       </section>
+      <p class="muted">
+        <strong>Zone</strong> means how cold your winters get. <strong>Frost dates</strong> are when nights usually
+        stop, and start, dropping below freezing.
+      </p>
+      <button type="button" class="link small" aria-expanded={showWhy} aria-controls="why" onclick={() => (showWhy = !showWhy)}>
+        {showWhy ? 'Hide where this comes from' : 'Where does this come from?'}
+      </button>
+      {#if showWhy}
+        <p id="why" class="why">
+          Zone: USDA 2023 Plant Hardiness Zone map for ZIP {r.zip} (USDA ARS and Oregon State PRISM).
+          Frost dates: the dates with a 50% chance of the last and first 32 °F night, from NOAA 1991–2020
+          climate normals at the {r.station.name} station, {r.stationDistanceMi} mi from the centre of your ZIP.
+        </p>
+      {/if}
+      <button type="button" class="btn-primary next" onclick={next}>Next: your bed</button>
     {:else}
       <!-- Computers only: a quiet preview of what the lookup fills in, so the right side is not empty. -->
-      <section class="preview" aria-hidden="true">
-        <div class="item first"><span class="label">Your growing zone</span><span class="value">—</span></div>
+      <section class="facts preview" aria-hidden="true">
+        <div class="item"><span class="label">Your growing zone</span><span class="value">—</span></div>
         <div class="item"><span class="label">Last spring frost</span><span class="value">—</span></div>
         <div class="item"><span class="label">First fall frost</span><span class="value">—</span></div>
       </section>
     {/if}
-  </div>
-  </div>
-</main>
+  {/snippet}
+</SetupFrame>
 
 <style>
-  main {
-    width: 100%;
-    max-width: var(--page-max);
-    margin: 0 auto;
-    padding: 14px var(--gutter) 32px;
-  }
-  .steps {
-    display: flex;
-    gap: 6px;
-  }
-  .steps span {
-    flex: 1;
-    height: 6px;
-    border-radius: 3px;
-    background: var(--line);
-  }
-  .steps .on {
-    background: var(--accent);
-  }
-  .layout,
-  .intro {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-  }
-  .layout {
-    padding-top: 22px;
-  }
-  .preview {
-    display: none;
-  }
-  .step {
-    margin: 0 0 -10px;
-    font-size: 15px;
-    color: var(--muted);
-  }
-  h1 {
-    font-size: 28px;
-  }
-  .lead {
-    margin: 0;
-    color: var(--muted);
-  }
   form {
     display: flex;
     flex-direction: column;
@@ -176,74 +148,8 @@
     display: flex;
     gap: 10px;
   }
-  input {
+  .row .field {
     flex: 1;
-    min-width: 0;
-    min-height: 52px;
-    padding: 0 14px;
-    font: inherit;
-    font-size: 20px;
-    border-radius: var(--radius);
-    background: var(--surface);
-    color: var(--text);
-    border: 1px solid var(--line);
-  }
-  input[aria-invalid='true'] {
-    border-color: var(--danger);
-  }
-  button {
-    font: inherit;
-    cursor: pointer;
-  }
-  .secondary {
-    min-height: 52px;
-    padding: 0 18px;
-    border-radius: var(--radius);
-    font-size: 17px;
-    font-weight: 600;
-    background: var(--surface);
-    color: var(--accent);
-    border: 2px solid var(--accent);
-  }
-  .link {
-    align-self: flex-start;
-    min-height: 44px;
-    padding: 0;
-    font-size: 16px;
-    font-weight: 600;
-    background: transparent;
-    border: 0;
-    color: var(--accent);
-    text-decoration: underline;
-  }
-  .link.small {
-    font-size: 15px;
-    text-decoration: none;
-  }
-  .error {
-    margin: 0;
-    color: var(--danger);
-    font-weight: 600;
-  }
-  .result {
-    display: flex;
-    flex-direction: column;
-  }
-  .item {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--line);
-  }
-  .item.first {
-    padding: 14px 0;
-    border-top: 1px solid var(--line);
-  }
-  .label {
-    font-size: 16px;
-    color: var(--muted);
   }
   .zone {
     font-family: var(--font-heading);
@@ -251,44 +157,30 @@
     font-weight: 700;
     color: var(--accent);
   }
-  .value {
-    font-size: 18px;
-    font-weight: 700;
-  }
-  .tip {
-    margin: 12px 0 0;
+  .link.small {
     font-size: 15px;
-    line-height: 1.45;
-    color: var(--muted);
-  }
-  .tip strong {
-    color: var(--text);
+    text-decoration: none;
+    margin-top: -10px;
   }
   .why {
-    margin: 0;
+    margin: -6px 0 0;
     padding-top: 12px;
     font-size: 14px;
     color: var(--muted);
     border-top: 1px solid var(--line);
   }
-  /* Computers: the question on the left, the answer on the right. */
+  .next {
+    align-self: stretch;
+  }
+  .preview {
+    display: none;
+  }
   @media (min-width: 900px) {
-    .layout {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: 72px;
-      padding-top: 48px;
-      align-items: start;
-    }
-    h1 {
-      font-size: 40px;
-    }
-    .lead {
-      font-size: 19px;
-    }
     .preview {
       display: flex;
-      flex-direction: column;
+    }
+    .next {
+      align-self: flex-start;
     }
   }
 </style>
