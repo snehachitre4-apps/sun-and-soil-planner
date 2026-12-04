@@ -149,12 +149,6 @@
       <p class="muted small">Downloads a calendar file that works with Google, Apple and Outlook calendars.</p>
     {/if}
 
-    <p class="muted small">
-      Sources:
-      {#each Object.entries(file.sources) as [id, s], i (id)}
-        <a class="link" href={s.url} target="_blank" rel="noopener">{s.publisher}</a>{i < Object.keys(file.sources).length - 1 ? ', ' : ''}
-      {/each}
-    </p>
   {/if}
 </section>
 

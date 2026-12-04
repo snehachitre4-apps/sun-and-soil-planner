@@ -139,3 +139,41 @@ export function suggestHelpers(file: CompanionPlantFile, cropIdsInBed: readonly 
     doesNotWork: file.effects.filter((e) => e.evidence === 'no-effect' && forBed(e))
   };
 }
+
+// ---------- growing a helper in the bed ----------
+
+/** Helper plants in a bed use ids like "helper-basil", so they never clash with crop ids. */
+export const HELPER_PREFIX = 'helper-';
+export const isHelperId = (id: string) => id.startsWith(HELPER_PREFIX);
+
+export interface HelperCrop {
+  id: string;
+  name: string;
+  spacingInRowIn: { min: number; max: number };
+  spacingBetweenRowsIn: { min: number; max: number };
+  /** True when the spacing came from the user, not a guide. */
+  yourNumbers: boolean;
+}
+
+/**
+ * A herb or flower as something the space math can use: the first cited spacing (French marigold
+ * before African), or the user's own spacing when no guide gives one. Null when neither exists.
+ */
+export function helperCrop(plant: HelperPlant, yourSpacingIn?: number): HelperCrop | null {
+  const cited = plant.spacing[0];
+  const range = cited
+    ? { min: cited.minIn, max: cited.maxIn }
+    : yourSpacingIn !== undefined && Number.isFinite(yourSpacingIn) && yourSpacingIn >= 1 && yourSpacingIn <= 60
+      ? { min: yourSpacingIn, max: yourSpacingIn }
+      : null;
+  if (!range) return null;
+  return { id: HELPER_PREFIX + plant.id, name: plant.name, spacingInRowIn: range, spacingBetweenRowsIn: range, yourNumbers: !cited };
+}
+
+/** The crops in this bed that a helper has a cited benefit for (never a "does not work" one). */
+export function helperTargets(file: CompanionPlantFile, plantId: string, cropIdsInBed: readonly string[]): string[] {
+  const helps = new Set(
+    file.effects.filter((e) => e.plant === plantId && e.evidence !== 'no-effect' && e.crops !== 'any').flatMap((e) => e.crops as string[])
+  );
+  return cropIdsInBed.filter((c) => helps.has(c));
+}

@@ -5,6 +5,9 @@
     checkCapacity,
     everydayName,
     placeCrops,
+    placeHelpers,
+    helperCrop,
+    helperTargets,
     smallestFix,
     suggestHelpers,
     underplantTips,
@@ -15,15 +18,14 @@
     type CropFile,
     type CustomCrop,
     type HelperEvidence,
-    type HelperSpacing,
-    type Source
+    type HelperSpacing
   } from '@sun-and-soil/domain';
   import Countdown from '#lib/components/Countdown.svelte';
   import BedPlan, { type PlanBand } from '#lib/components/BedPlan.svelte';
   import FitMeter from '#lib/components/FitMeter.svelte';
   import SproutLoader from '#lib/components/SproutLoader.svelte';
   import { loadCompanionPlants, loadCompanions, loadCrops, loadPlantingTimes } from '#lib/crops.ts';
-  import { loadSetup, type SavedPlanting } from '#lib/setup.ts';
+  import { loadSetup, saveSetup, type SavedHelper, type SavedPlanting } from '#lib/setup.ts';
   import type { ClimateResult, PlantingTimeFile } from '@sun-and-soil/domain';
 
   type AnyCrop = Crop | CustomCrop;
@@ -31,6 +33,9 @@
   let bed = $state<BedSetup | null>(null);
   let saved = $state<SavedPlanting[]>([]);
   let custom = $state<CustomCrop[]>([]);
+  let added = $state<SavedHelper[]>([]);
+  /** Spacing typed for a plant no guide gives a spacing for, by plant id. */
+  let ownSpacing = $state<Record<string, string>>({});
   let cropFile = $state<CropFile | null>(null);
   let pairs = $state<CompanionFile | null>(null);
   let helpers = $state<CompanionPlantFile | null>(null);
@@ -45,6 +50,7 @@
     bed = s.bed ?? null;
     saved = s.plantings ?? [];
     custom = s.customCrops ?? [];
+    added = s.helpers ?? [];
     climate = s.climate ?? null;
     try {
       [cropFile, pairs, helpers, times] = await Promise.all([loadCrops(), loadCompanions(), loadCompanionPlants(), loadPlantingTimes()]);
@@ -54,24 +60,40 @@
   });
 
   const byId = $derived(new Map<string, AnyCrop>([...(cropFile?.crops ?? []), ...custom].map((c) => [c.id, c])));
-  const nameOf = (id: string) => everydayName(byId.get(id)?.name ?? id);
   const plantings = $derived(
     saved.filter((p) => byId.has(p.cropId)).map((p) => ({ crop: byId.get(p.cropId)!, quantity: p.quantity, trellised: p.trellised }))
   );
-  const report = $derived(bed && plantings.length ? checkCapacity(bed, plantings, 'block') : null);
-  const fix = $derived(bed ? smallestFix(bed, plantings, 'block') : null);
+  /** Herbs and flowers the user added, as plantings the space math can use. */
+  const helperPlantings = $derived(
+    added.flatMap((h) => {
+      const plant = helpers?.plants.find((p) => p.id === h.plantId);
+      const crop = plant ? helperCrop(plant, h.spacingIn) : null;
+      return crop ? [{ crop, quantity: h.quantity, trellised: false }] : [];
+    })
+  );
+  const helperNames = $derived(new Map(helperPlantings.map((p) => [p.crop.id, p.crop.name])));
+  const nameOf = (id: string) => helperNames.get(id) ?? everydayName(byId.get(id)?.name ?? id);
+  const everything = $derived([...plantings, ...helperPlantings]);
+  const report = $derived(bed && plantings.length ? checkCapacity(bed, everything, 'block') : null);
+  const fix = $derived(bed ? smallestFix(bed, everything, 'block') : null);
 
   const items = $derived(plantings.map((p) => ({ cropId: p.crop.id, height: p.crop.height.class, trellised: p.trellised })));
-  const placement = $derived(
-    bed && pairs ? placeCrops(bed.headingDeg ?? (bed.orientation === 'east-west' ? 90 : 0), items, pairs.pairs) : null
-  );
+  const placement = $derived.by(() => {
+    if (!bed || !pairs || !helpers) return null;
+    const crops = placeCrops(bed.headingDeg ?? (bed.orientation === 'east-west' ? 90 : 0), items, pairs.pairs);
+    const cropIds = items.map((i) => i.cropId);
+    return placeHelpers(
+      crops,
+      helperPlantings.map((p) => ({ id: p.crop.id, targets: helperTargets(helpers!, p.crop.id.slice('helper-'.length), cropIds) }))
+    );
+  });
 
   const bands = $derived.by((): PlanBand[] => {
     if (!placement || !report) return [];
     return placement.bands.map((b) => ({
       height: b.height,
       cells: b.cropIds.map((id) => {
-        const p = plantings.find((x) => x.crop.id === id)!;
+        const p = everything.find((x) => x.crop.id === id)!;
         const use = report.plantings.find((u) => u.cropId === id);
         return { cropId: id, name: nameOf(id), quantity: p.quantity, trellised: p.trellised, areaSqIn: use?.areaSqIn ?? 0 };
       })
@@ -85,9 +107,22 @@
   const underplant = $derived(underplantTips(items));
   const helperReport = $derived(helpers ? suggestHelpers(helpers, items.map((i) => i.cropId)) : null);
 
-  const pairSource = (id: string): Source | undefined => pairs?.sources[id];
-  const cropSource = (id: string): Source | undefined => cropFile?.sources[id];
-  const helperSource = (id: string): Source | undefined => helpers?.sources[id];
+  const addedOf = (plantId: string) => added.find((h) => h.plantId === plantId);
+  function setHelpers(next: SavedHelper[]) {
+    added = next;
+    saveSetup({ helpers: next });
+  }
+  function addHelper(plantId: string, needsSpacing: boolean) {
+    const spacingIn = needsSpacing ? Number(ownSpacing[plantId]) : undefined;
+    if (needsSpacing && !(Number.isFinite(spacingIn) && spacingIn! >= 1 && spacingIn! <= 60)) return;
+    setHelpers([...added, { plantId, quantity: 1, ...(needsSpacing ? { spacingIn } : {}) }]);
+  }
+  function changeHelper(plantId: string, by: 1 | -1) {
+    setHelpers(
+      added.flatMap((h) => (h.plantId !== plantId ? [h] : h.quantity + by < 1 ? [] : [{ ...h, quantity: Math.min(100, h.quantity + by) }]))
+    );
+  }
+
 
   const EVIDENCE: Record<HelperEvidence, string> = {
     research: 'Studies show',
@@ -157,25 +192,23 @@
           <section aria-labelledby="neighbours">
             <h2 id="neighbours">Neighbours</h2>
             <ul class="notes">
-              {#each placement.notes as note (note.pair.a + note.pair.b)}
-                {@const src = pairSource(note.pair.source)}
+              {#each placement.notes as note (note.kind === 'helper-beside' ? note.helperId : note.pair.a + note.pair.b)}
                 <li class:warn={note.kind === 'apart' && !note.separated}>
-                  {#if note.kind === 'side-by-side'}
+                  {#if note.kind === 'helper-beside'}
+                    <strong>{nameOf(note.helperId)} beside your {nameOf(note.cropId).toLowerCase()}</strong>, where it can help.
+                  {:else if note.kind === 'side-by-side'}
                     <strong>{nameOf(note.pair.a)} next to {nameOf(note.pair.b)}.</strong>
                   {:else if note.separated}
                     <strong>{nameOf(note.pair.a)} and {nameOf(note.pair.b)} kept apart.</strong>
                   {:else}
                     <strong>{nameOf(note.pair.a)} and {nameOf(note.pair.b)} are close in this bed.</strong> Think about growing one in another bed.
                   {/if}
-                  {note.pair.reason}
-                  {#if src}<a class="link" href={src.url} target="_blank" rel="noopener">{src.publisher}</a>{/if}
+                  {#if note.kind !== 'helper-beside'}{note.pair.reason}{/if}
                 </li>
               {/each}
               {#each underplant as tip (tip.under)}
-                {@const src = cropSource(tip.source)}
                 <li>
                   <strong>{nameOf(tip.under)} can grow beneath your {nameOf(tip.over).toLowerCase()}</strong>, in the shade they cast.
-                  {#if src}<a class="link" href={src.url} target="_blank" rel="noopener">{src.publisher}</a>{/if}
                 </li>
               {/each}
             </ul>
@@ -187,10 +220,6 @@
           <ul class="rules">
             <li>
               Tall and trellised crops go on the north side so they don't shade shorter ones.
-              {#each ['tamu-e289', 'isu-planning'] as id (id)}
-                {@const src = cropSource(id)}
-                {#if src}<a class="link" href={src.url} target="_blank" rel="noopener">{src.publisher}</a>{' '}{/if}
-              {/each}
             </li>
             <li>Crops that guides say grow well together sit side by side. Crops to keep apart go to opposite ends.</li>
             <li>Each crop gets room for the space its plants need at normal spacing. Small plantings are drawn a little bigger so you can see them.</li>
@@ -205,6 +234,7 @@
             {/if}
             <ul class="helpers">
               {#each helperReport.suggested.length ? helperReport.suggested : helperReport.general as s (s.plant.id)}
+                {@const mine = addedOf(s.plant.id)}
                 <li>
                   <h3>{s.plant.name}</h3>
                   <ul>
@@ -219,9 +249,26 @@
                     {#if s.plant.spacing.length}
                       {s.plant.spacing.map(spacingText).join('; ')}.
                     {:else}
-                      Our guides give no spacing. Give it room for its grown size.
+                      Our guides give no spacing. Add your own to put it in the bed.
                     {/if}
                   </p>
+                  {#if mine}
+                    <div class="qty" role="group" aria-label="{s.plant.name} plants">
+                      <button type="button" class="btn-outline" onclick={() => changeHelper(s.plant.id, -1)} aria-label="One fewer {s.plant.name}">−</button>
+                      <span>{mine.quantity} in your bed{mine.spacingIn ? ` · ${mine.spacingIn} in apart (your numbers)` : ''}</span>
+                      <button type="button" class="btn-outline" onclick={() => changeHelper(s.plant.id, 1)} aria-label="One more {s.plant.name}">+</button>
+                    </div>
+                  {:else if s.plant.spacing.length}
+                    <button type="button" class="btn-outline add" onclick={() => addHelper(s.plant.id, false)}>Add to bed</button>
+                  {:else}
+                    <form class="own" onsubmit={(e) => { e.preventDefault(); addHelper(s.plant.id, true); }}>
+                      <label>
+                        Inches apart <span class="muted">(your numbers)</span>
+                        <input type="number" inputmode="numeric" min="1" max="60" required bind:value={ownSpacing[s.plant.id]} />
+                      </label>
+                      <button type="submit" class="btn-outline add">Add to bed</button>
+                    </form>
+                  {/if}
                 </li>
               {/each}
             </ul>
@@ -230,20 +277,7 @@
                 <strong>Doesn't work:</strong> {helpers?.plants.find((p) => p.id === e.plant)?.name} for {e.effect.toLowerCase()}. Studies found no help.
               </p>
             {/each}
-            {#if helpers?.cautions[0]}
-              {@const c = helpers.cautions[0]}
-              <p class="muted caution">“{c.text}” ({helperSource(c.source)?.publisher})</p>
-            {/if}
-            {#if helpers}
-              {@const used = [...new Set([...helperReport.suggested, ...helperReport.general].flatMap((s) => [...s.forYourCrops, ...s.general, ...s.plant.spacing].map((x) => x.source)))]}
-              <p class="muted caution">
-                Sources:
-                {#each used as id, i (id)}
-                  {@const src = helperSource(id)}
-                  {#if src}<a class="link" href={src.url} target="_blank" rel="noopener">{src.publisher}</a>{i < used.length - 1 ? ', ' : ''}{/if}
-                {/each}
-              </p>
-            {/if}
+            <p class="muted caution">Few studies test companion planting, so treat traditional advice as worth a try, not a promise.</p>
           </section>
         {/if}
       </div>
@@ -351,6 +385,46 @@
     margin: 6px 0 0;
     font-size: 15px;
     color: var(--muted);
+  }
+  .add {
+    margin-top: 8px;
+    min-height: var(--tap);
+    padding: 0 18px;
+  }
+  .qty {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .qty button {
+    width: var(--tap);
+    height: var(--tap);
+    padding: 0;
+    font-size: 20px;
+  }
+  .own {
+    display: flex;
+    align-items: end;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .own label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 15px;
+  }
+  .own input {
+    width: 110px;
+    min-height: var(--tap);
+    font: inherit;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
   }
   .myth {
     margin: 16px 0 0;

@@ -121,6 +121,10 @@ where a guide gives it (UMN basil and dill, Clemson marigolds, Wisconsin cilantr
 [Illinois Extension's](https://extension.illinois.edu/flowers/planting-annuals) "one-half of their mature height" rule,
 labelled as such. The other six have no spacing, and the app says so.
 
+Any of them can be added to the bed from the plan screen. A herb or flower goes right beside the first crop in the bed
+it is cited for (basil beside tomatoes, nasturtium beside squash), or at the south end when it only helps the garden in
+general, and the fit meter counts its space. Plants with no cited spacing ask for the user's own spacing ("your numbers").
+
 ### When to plant
 
 `data/planting-times.json` gives 31 crops a planting time counted from your average last spring frost (the NOAA
@@ -269,6 +273,7 @@ Each decision, the reason, and what was weighed against it. New rows are added a
 | Crops drawn in bands with room by space needed, not plant by plant | Matches the cited tall-north rule and the fit math without inventing exact positions no guide gives | A plant-by-plant grid layout |
 | Calendar file (.ics) download instead of reminders from a server | Works with any calendar app, needs no sign-in or server; push reminders come later as an opt-in | Email reminders, or a calendar account sign-in |
 | Planting windows as date ranges, not single days | Guides give ranges ("1-2 weeks after last frost"); a single day would claim more precision than the source | One "plant on" date per crop |
+| Source links kept in the data and README, not on every line of the plan screen | A calm screen for beginners; every fact is still cited and tested | A source link after each tip |
 | One branch and pull request per checkpoint | Small, reviewed, tested steps with a written record of what changed and why | Committing straight to main |
 
 ## License

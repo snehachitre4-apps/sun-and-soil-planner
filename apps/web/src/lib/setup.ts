@@ -12,6 +12,15 @@ export interface SavedSetup {
   plantings?: SavedPlanting[];
   /** Crops the user added with their own spacing ("your numbers"). */
   customCrops?: CustomCrop[];
+  /** Herbs and flowers added to the bed from the plan screen. */
+  helpers?: SavedHelper[];
+}
+
+export interface SavedHelper {
+  plantId: string;
+  quantity: number;
+  /** The user's own spacing, only for plants no guide gives a spacing for. */
+  spacingIn?: number;
 }
 
 export interface SavedPlanting {
@@ -61,6 +70,15 @@ export function loadSetup(): SavedSetup {
   if (Array.isArray(r.plantings))
     out.plantings = (r.plantings as SavedPlanting[]).filter(
       (p) => typeof p?.cropId === 'string' && Number.isInteger(p.quantity) && p.quantity >= 1 && p.quantity <= 500 && typeof p.trellised === 'boolean'
+    );
+  if (Array.isArray(r.helpers))
+    out.helpers = (r.helpers as SavedHelper[]).filter(
+      (h) =>
+        typeof h?.plantId === 'string' &&
+        Number.isInteger(h.quantity) &&
+        h.quantity >= 1 &&
+        h.quantity <= 100 &&
+        (h.spacingIn === undefined || (typeof h.spacingIn === 'number' && h.spacingIn >= 1 && h.spacingIn <= 60))
     );
   return out;
 }

@@ -10,7 +10,7 @@
  * FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
  * OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING
  * OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
- * The tomato, pepper, cucumber and sprout icons are drawn for this app in the same style.
+ * The tomato, pepper, cucumber, flower and sprout icons are drawn for this app in the same style.
  */
 export const ICONS = {
   "tomato": "M12 8c-4.4 0-8 2.9-8 6.5S7.6 21 12 21s8-2.9 8-6.5S16.4 8 12 8z M12 8V4 M8.5 9.5 12 8l3.5 1.5",
@@ -19,6 +19,7 @@ export const ICONS = {
   "cucumber": "M5.5 18.5c-2-2-1-6.5 3-10.5s8.5-5 10.5-3 1 6.5-3 10.5-8.5 5-10.5 3z M10 12h.01 M13 9h.01 M14 13h.01",
   "leafy": "M2 22c1.25-.987 2.27-1.975 3.9-2.2a5.56 5.56 0 0 1 3.8 1.5 4 4 0 0 0 6.187-2.353 3.5 3.5 0 0 0 3.69-5.116A3.5 3.5 0 0 0 20.95 8 3.5 3.5 0 1 0 16 3.05a3.5 3.5 0 0 0-5.831 1.373 3.5 3.5 0 0 0-5.116 3.69 4 4 0 0 0-2.348 6.155C3.499 15.42 4.409 16.712 4.2 18.1 3.926 19.743 3.014 20.732 2 22 M2 22 17 7",
   "carrot": "M15 16a1 1 0 0 0-7-7q-4 4-5.987 12.385a.5.5 0 0 0 .602.602Q11 20 15 16l-3-3 M15 9q4 4 7 0-3-4-7 0 4-4 0-7-4 3 0 7 M8 15-2.58-2.58",
+  "flower": "M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M12 10a3 3 0 1 1 0-6 3 3 0 0 1 0 6z M12 14a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M10 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M14 12a3 3 0 1 0 6 0 3 3 0 0 0-6 0z",
   "sprout": "M12 21v-9 M12 12c0-4 3-7 8-7 0 4-3 7-8 7z M12 14c0-3-2.5-6-7-6 0 3.5 2.5 6 7 6z M7 21h10"
 } as const;
 
@@ -71,6 +72,10 @@ const CROP_ICON: Record<string, IconName> = {
 };
 
 /** The icon for a crop. A user's own crops get the sprout. */
+/** Flowers grown beside vegetables get the flower icon; herbs and anything unknown get the sprout. */
+const FLOWERS = new Set(['helper-marigold', 'helper-nasturtium', 'helper-sweet-alyssum', 'helper-calendula', 'helper-chamomile']);
+
 export function iconFor(cropId: string): string {
+  if (FLOWERS.has(cropId)) return ICONS.flower;
   return ICONS[CROP_ICON[cropId] ?? 'sprout'];
 }

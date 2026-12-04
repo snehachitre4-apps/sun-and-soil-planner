@@ -7,6 +7,9 @@ import {
   placeCrops,
   suggestHelpers,
   underplantTips,
+  helperCrop,
+  helperTargets,
+  placeHelpers,
   type CompanionPair,
   type LayoutItem
 } from '../src/index.ts';
@@ -119,5 +122,33 @@ describe('underplantTips', () => {
 
   it('says nothing when the tall crop is missing', () => {
     expect(underplantTips([item('lettuce'), item('spinach')])).toEqual([]);
+  });
+});
+
+describe('growing helpers in the bed', () => {
+  const plant = (id: string) => helpers.plants.find((p) => p.id === id)!;
+
+  it('uses cited spacing, or the user\'s own when no guide gives one', () => {
+    expect(helperCrop(plant('basil'))).toMatchObject({ id: 'helper-basil', spacingInRowIn: { min: 6, max: 12 }, yourNumbers: false });
+    expect(helperCrop(plant('marigold'))!.spacingInRowIn).toEqual({ min: 8, max: 10 }); // French first
+    expect(helperCrop(plant('thyme'))).toBeNull();
+    expect(helperCrop(plant('thyme'), 12)).toMatchObject({ spacingInRowIn: { min: 12, max: 12 }, yourNumbers: true });
+    expect(helperCrop(plant('thyme'), 0)).toBeNull();
+  });
+
+  it('finds the crops a helper is cited for, skipping ones that do not work', () => {
+    expect(helperTargets(helpers, 'marigold', ['potatoes', 'tomato'])).toEqual(['tomato']);
+    expect(helperTargets(helpers, 'parsley', ['tomato'])).toEqual([]);
+  });
+
+  it('puts basil right beside the tomatoes and a general helper at the south end', () => {
+    const base = placeCrops(90, [item('tomato', 'tall'), item('peppers', 'medium'), item('lettuce')], []);
+    const p = placeHelpers(base, [
+      { id: 'helper-basil', targets: ['tomato'] },
+      { id: 'helper-parsley', targets: [] }
+    ]);
+    expect(p.bands[0]!.cropIds).toEqual(['tomato', 'helper-basil']);
+    expect(p.bands.at(-1)!.cropIds).toEqual(['lettuce', 'helper-parsley']);
+    expect(p.notes).toContainEqual({ kind: 'helper-beside', helperId: 'helper-basil', cropId: 'tomato' });
   });
 });
