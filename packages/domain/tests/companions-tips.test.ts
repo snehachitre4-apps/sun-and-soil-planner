@@ -66,4 +66,20 @@ describe('supportTips', () => {
   it('gives no space tip when the bed has room', () => {
     expect(supportTips(bed, [{ crop: crop('cucumbers'), quantity: 1 }], 'block')).toEqual([]);
   });
+
+  it('reminds the user to add slings once melons or winter squash go up a trellis', () => {
+    const plantings = [
+      { crop: crop('melons'), quantity: 2, trellised: true },
+      { crop: crop('squash-winter'), quantity: 1, trellised: true },
+      { crop: crop('peas'), quantity: 20, trellised: true }
+    ];
+    expect(supportTips(bed, plantings, 'block')).toEqual([
+      { kind: 'needs-slings', cropId: 'melons', source: 'unh-rep634' },
+      { kind: 'needs-slings', cropId: 'squash-winter', source: 'unh-rep634' }
+    ]);
+  });
+
+  it('says nothing about slings for melons left on the ground', () => {
+    expect(supportTips(bed, [{ crop: crop('melons'), quantity: 1 }], 'block')).toEqual([]);
+  });
 });

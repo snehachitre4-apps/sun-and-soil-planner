@@ -5,12 +5,14 @@ import {
   isZip,
   lookupByPoint,
   lookupByZip,
+  monthDayLabel,
   nearest,
   parseGazetteerRow,
   parseNoaaDate,
   parseNormalsRow,
   parseZipZoneRow,
   parseZone,
+  stationPlaceName,
   type ClimateTables,
   type FreezeStation,
   type ZipLocation,
@@ -146,5 +148,22 @@ describe('lookups', () => {
       { zip: '66502', lat: 39.2, lon: -96.6 },
     );
     expect(parseGazetteerRow({ GEOID: 'ABCDE', INTPTLAT: '1', INTPTLONG: '1' })).toBeNull();
+  });
+});
+
+describe('words for the screen', () => {
+  it('turns NOAA month-day into a date a person reads', () => {
+    expect(monthDayLabel('04-16')).toBe('April 16');
+    expect(monthDayLabel('10-01')).toBe('October 1');
+    expect(monthDayLabel(null)).toBeNull();
+    expect(monthDayLabel('13-01')).toBeNull();
+    expect(monthDayLabel('4/16')).toBeNull();
+  });
+
+  it('writes station names the way people say them, keeping compass letters', () => {
+    expect(stationPlaceName({ name: 'MANHATTAN', state: 'KS' })).toBe('Manhattan, KS');
+    expect(stationPlaceName({ name: 'FT COLLINS 2 NW', state: 'CO' })).toBe('Ft Collins 2 NW, CO');
+    expect(stationPlaceName({ name: 'TOPEKA MUNI AP', state: 'KS' })).toBe('Topeka Muni Airport, KS');
+    expect(stationPlaceName({ name: 'HONOLULU', state: '' })).toBe('Honolulu');
   });
 });
