@@ -11,7 +11,8 @@ import { planLayout, type BedLayout, type LayoutItem } from './layout.ts';
 
 export type PlacementNote =
   | { kind: 'side-by-side'; pair: CompanionPair }
-  | { kind: 'apart'; pair: CompanionPair; separated: boolean };
+  | { kind: 'apart'; pair: CompanionPair; separated: boolean }
+  | { kind: 'helper-beside'; helperId: string; cropId: string };
 
 export interface BedPlacement extends BedLayout {
   notes: PlacementNote[];
@@ -109,4 +110,33 @@ export function underplantTips(items: readonly LayoutItem[]): UnderplantTip[] {
     const over = find(u.over);
     return find(u.under) && over && (!u.needsTrellis || over.trellised);
   }).map((u) => ({ under: u.under, over: u.over, source: 'isu-planning' }));
+}
+
+export interface HelperToPlace {
+  /** "helper-basil" */
+  id: string;
+  /** Crops in the bed it has a cited benefit for, best first. Empty for whole-garden helpers. */
+  targets: string[];
+}
+
+/**
+ * Puts each herb or flower right beside the first crop it helps, in that crop's band.
+ * A helper with no crop of its own in the bed goes at the south end, where short plants are not shaded.
+ */
+export function placeHelpers(placement: BedPlacement, helpers: readonly HelperToPlace[]): BedPlacement {
+  const bands = placement.bands.map((b) => ({ ...b, cropIds: [...b.cropIds] }));
+  const notes = [...placement.notes];
+  for (const h of helpers) {
+    const target = h.targets.find((t) => bands.some((b) => b.cropIds.includes(t)));
+    if (target) {
+      const band = bands.find((b) => b.cropIds.includes(target))!;
+      band.cropIds.splice(band.cropIds.indexOf(target) + 1, 0, h.id);
+      notes.push({ kind: 'helper-beside', helperId: h.id, cropId: target });
+    } else {
+      const south = bands.at(-1);
+      if (south) south.cropIds.push(h.id);
+      else bands.push({ height: 'short', cropIds: [h.id] });
+    }
+  }
+  return { ...placement, bands, notes };
 }
