@@ -38,6 +38,14 @@ describe('reference data', () => {
     const res = await app.inject({ url: '/api/companions' });
     expect(res.json().pairs).toHaveLength(26);
   });
+
+  it('GET /api/companion-plants lists cited herbs and flowers', async () => {
+    const res = await app.inject({ url: '/api/companion-plants' });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.plants.map((p: { id: string }) => p.id)).toContain('marigold');
+    expect(body.sources.umn.url).toMatch(/^https:/);
+  });
 });
 
 describe('POST /api/beds/check', () => {

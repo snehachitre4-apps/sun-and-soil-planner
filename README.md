@@ -113,6 +113,21 @@ and [University of Arizona Extension](https://extension.arizona.edu/sites/defaul
 Each pair is marked `research` (the guide cites studies or intercropping practice) or `guidance` (traditional advice).
 Popular companion charts were not used, because these guides say most of them are not backed by research.
 
+`data/companion-plants.json` lists 12 herbs and flowers (basil, marigold, nasturtium, sweet alyssum, dill, cilantro,
+thyme, sage, parsley, chives, calendula, chamomile) with what each does for which vegetable, a short quote and its
+source. Each effect is `research`, `guidance` or `no-effect`: marigolds for Colorado potato beetle and for flea beetles
+are shown as "Doesn't work", because University of Minnesota Extension says studies found no help. Spacing appears only
+where a guide gives it (UMN basil and dill, Clemson marigolds, Wisconsin cilantro). Nasturtium and sweet alyssum use
+[Illinois Extension's](https://extension.illinois.edu/flowers/planting-annuals) "one-half of their mature height" rule,
+labelled as such. The other six have no spacing, and the app says so.
+
+### Where crops go in the bed
+
+The plan screen places crops with cited rules only: tall and trellised crops on the north side, good companions side by
+side, and pairs to keep apart at opposite ends (or a warning when the bed is too small). It suggests lettuce beneath
+trellised pole beans and spinach beneath sweet corn, from
+[Iowa State Extension](https://yardandgarden.extension.iastate.edu/how-to/planning-your-vegetable-garden).
+
 Pole beans are marked as needing support, and cucumbers and tomatoes as able to use a trellis. When a bed is nearly
 full, the app suggests trellising and shows the space it would free.
 
@@ -238,6 +253,8 @@ Each decision, the reason, and what was weighed against it. New rows are added a
 | Live fit meter on step 3, with the smallest fix when too full | Beginners see straight away whether plants fit and the one change that fixes it (fewest plants of one crop, or a trellis where a guide gives trellis spacing) | Checking only at the end |
 | "Your numbers" for crops not in the guides | Users can grow anything; the app never invents a source, so these are clearly marked | Only the 43 cited crops, or unlabelled custom values |
 | No bed size pre-selected | A beginner picks their real bed instead of keeping a default that may be wrong | Starting with 4 × 8 ft filled in |
+| Herbs and flowers marked "Studies show", "Traditional advice" or "Doesn't work" | Beginners can tell research from folklore; extension guides warn most companion charts are not backed by research | One list of companion plants with no evidence level |
+| Crops drawn in bands with room by space needed, not plant by plant | Matches the cited tall-north rule and the fit math without inventing exact positions no guide gives | A plant-by-plant grid layout |
 | One branch and pull request per checkpoint | Small, reviewed, tested steps with a written record of what changed and why | Committing straight to main |
 
 ## License
