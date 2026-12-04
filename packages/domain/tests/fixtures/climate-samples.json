@@ -1,0 +1,138 @@
+{
+  "noaaNormals": {
+    "source": "NOAA NCEI U.S. Climate Normals 1991-2020, annual/seasonal by-station CSVs (v1.0.1), fields copied verbatim from https://noaa-normals-pds.s3.amazonaws.com/normals-annualseasonal/1991-2020/access/<STATION>.csv",
+    "rows": [
+      {
+        "STATION": "USC00144972",
+        "LATITUDE": " 39.1972",
+        "LONGITUDE": " -96.5814",
+        "ELEVATION": " 323.1",
+        "NAME": "MANHATTAN, KS US",
+        "ANN-TMIN-PRBLST-T32FP50": "   04/16",
+        "meas_flag_ANN-TMIN-PRBLST-T32FP50": " ",
+        "ANN-TMIN-PRBFST-T32FP50": "   10/19",
+        "meas_flag_ANN-TMIN-PRBFST-T32FP50": " ",
+        "ANN-TMIN-PRBGSL-T32FP50": "   185.0"
+      },
+      {
+        "STATION": "USW00013996",
+        "LATITUDE": " 39.0725",
+        "LONGITUDE": " -95.6261",
+        "ELEVATION": " 267.0",
+        "NAME": "TOPEKA MUNI AP, KS US",
+        "ANN-TMIN-PRBLST-T32FP50": "   04/12",
+        "meas_flag_ANN-TMIN-PRBLST-T32FP50": " ",
+        "ANN-TMIN-PRBFST-T32FP50": "   10/23",
+        "meas_flag_ANN-TMIN-PRBFST-T32FP50": " ",
+        "ANN-TMIN-PRBGSL-T32FP50": "   191.0"
+      },
+      {
+        "STATION": "USW00003947",
+        "LATITUDE": " 39.2972",
+        "LONGITUDE": " -94.7306",
+        "ELEVATION": " 306.3",
+        "NAME": "KANSAS CITY INTL AP, MO US",
+        "ANN-TMIN-PRBLST-T32FP50": "   04/13",
+        "meas_flag_ANN-TMIN-PRBLST-T32FP50": " ",
+        "ANN-TMIN-PRBFST-T32FP50": "   10/24",
+        "meas_flag_ANN-TMIN-PRBFST-T32FP50": " ",
+        "ANN-TMIN-PRBGSL-T32FP50": "   193.0"
+      },
+      {
+        "STATION": "USW00003928",
+        "LATITUDE": " 37.6544",
+        "LONGITUDE": " -97.4425",
+        "ELEVATION": " 406.9",
+        "NAME": "WICHITA, KS US",
+        "ANN-TMIN-PRBLST-T32FP50": "   04/11",
+        "meas_flag_ANN-TMIN-PRBLST-T32FP50": " ",
+        "ANN-TMIN-PRBFST-T32FP50": "   10/29",
+        "meas_flag_ANN-TMIN-PRBFST-T32FP50": " ",
+        "ANN-TMIN-PRBGSL-T32FP50": "   199.0"
+      },
+      {
+        "STATION": "USW00024233",
+        "LATITUDE": " 47.4444",
+        "LONGITUDE": "-122.3139",
+        "ELEVATION": " 112.8",
+        "NAME": "SEATTLE TACOMA INTL AP, WA US",
+        "ANN-TMIN-PRBLST-T32FP50": "   03/02",
+        "meas_flag_ANN-TMIN-PRBLST-T32FP50": " ",
+        "ANN-TMIN-PRBFST-T32FP50": "   11/23",
+        "meas_flag_ANN-TMIN-PRBFST-T32FP50": " ",
+        "ANN-TMIN-PRBGSL-T32FP50": "   266.0"
+      },
+      {
+        "STATION": "USW00026451",
+        "LATITUDE": " 61.1689",
+        "LONGITUDE": "-150.0278",
+        "ELEVATION": "  36.6",
+        "NAME": "ANCHORAGE INTL AP, AK US",
+        "ANN-TMIN-PRBLST-T32FP50": "   05/05",
+        "meas_flag_ANN-TMIN-PRBLST-T32FP50": " ",
+        "ANN-TMIN-PRBFST-T32FP50": "   10/01",
+        "meas_flag_ANN-TMIN-PRBFST-T32FP50": " ",
+        "ANN-TMIN-PRBGSL-T32FP50": "   147.0"
+      },
+      {
+        "STATION": "USW00012839",
+        "LATITUDE": " 25.7906",
+        "LONGITUDE": " -80.3164",
+        "ELEVATION": "   8.8",
+        "NAME": "MIAMI INTL AP, FL US",
+        "ANN-TMIN-PRBLST-T32FP50": " -9999.0",
+        "meas_flag_ANN-TMIN-PRBLST-T32FP50": "Y",
+        "ANN-TMIN-PRBFST-T32FP50": " -9999.0",
+        "meas_flag_ANN-TMIN-PRBFST-T32FP50": "Y",
+        "ANN-TMIN-PRBGSL-T32FP50": "   365.0"
+      },
+      {
+        "STATION": "USW00022521",
+        "LATITUDE": " 21.3239",
+        "LONGITUDE": "-157.9294",
+        "ELEVATION": "   2.1",
+        "NAME": "HONOLULU INTL AP, HI US",
+        "ANN-TMIN-PRBLST-T32FP50": " -9999.0",
+        "meas_flag_ANN-TMIN-PRBLST-T32FP50": "Y",
+        "ANN-TMIN-PRBFST-T32FP50": " -9999.0",
+        "meas_flag_ANN-TMIN-PRBFST-T32FP50": "Y",
+        "ANN-TMIN-PRBGSL-T32FP50": "   365.0"
+      },
+      {
+        "STATION": "USW00023183",
+        "LATITUDE": " 33.4278",
+        "LONGITUDE": "-112.0039",
+        "ELEVATION": " 337.4",
+        "NAME": "PHOENIX SKY HARBOR INTL AP, AZ US",
+        "ANN-TMIN-PRBLST-T32FP50": "   01/05",
+        "meas_flag_ANN-TMIN-PRBLST-T32FP50": " ",
+        "ANN-TMIN-PRBFST-T32FP50": "   01/03",
+        "meas_flag_ANN-TMIN-PRBFST-T32FP50": " ",
+        "ANN-TMIN-PRBGSL-T32FP50": "   365.0"
+      }
+    ]
+  },
+  "prismZipZones": {
+    "source": "USDA 2023 Plant Hardiness Zone ZIP table, PRISM/Oregon State, first rows of https://prism.oregonstate.edu/phzm/data/2023/phzm_us_zipcode_2023.csv",
+    "rows": [
+      {
+        "zipcode": "00501",
+        "zone": "7b",
+        "trange": "5 to 10",
+        "zonetitle": "7b: 5 to 10"
+      },
+      {
+        "zipcode": "01001",
+        "zone": "6b",
+        "trange": "-5 to 0",
+        "zonetitle": "6b: -5 to 0"
+      },
+      {
+        "zipcode": "01002",
+        "zone": "6a",
+        "trange": "-10 to -5",
+        "zonetitle": "6a: -10 to -5"
+      }
+    ]
+  }
+}

@@ -89,6 +89,24 @@ Algorithm (via pvlib), an independent and more precise method, for ten US places
 our angles differ by 0.1 degree or more; today they agree within 0.05 degree. The worked example from the
 SPA paper (Golden, CO, 17 October 2003) is tested too.
 
+### Zone and frost dates
+
+`packages/domain/src/climate.ts` turns a ZIP code (or a phone's location, snapped to the nearest ZIP centre)
+into a gardening zone and frost dates:
+
+- Zone: the [USDA 2023 Plant Hardiness Zone ZIP table](https://prism.oregonstate.edu/phzm) from PRISM,
+  Oregon State University. Credit: USDA Agricultural Research Service and Oregon State University PRISM.
+  A row is rejected if its temperature range does not match its zone (zone 1a starts at -60 °F; each half-zone is 5 °F).
+- ZIP centres: the US Census Bureau ZCTA gazetteer.
+- Frost dates: the nearest station in [NOAA NCEI 1991-2020 U.S. Climate Normals](https://www.ncei.noaa.gov/products/land-based-station/us-climate-normals),
+  fields `ANN-TMIN-PRBLST-T32FP50` and `ANN-TMIN-PRBFST-T32FP50`: the dates with a 50% chance of the last
+  spring and first fall 32 °F night. The app shows the station's name and distance. Stations with no 32 °F
+  dates and a 365-day season (Honolulu, Miami) are shown as frost-free.
+
+Distances use the haversine formula; tests check it against GeographicLib's WGS84 geodesic within 0.5%.
+Golden rows in `packages/domain/tests/fixtures/climate-samples.json` are copied unchanged from the NOAA and
+PRISM files, for example Manhattan, KS: last spring freeze April 16, first fall freeze October 19.
+
 ## License
 
 MIT
