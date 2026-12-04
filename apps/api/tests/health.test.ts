@@ -12,6 +12,7 @@ describe('GET /api/health', () => {
     const body = res.json();
     expect(body.status).toBe('ok');
     expect(body.service).toBe('sun-and-soil-api');
+    expect(body.database).toBe('not-configured');
     expect(Number.isNaN(Date.parse(body.time))).toBe(false);
   });
 

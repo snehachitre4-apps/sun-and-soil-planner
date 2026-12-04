@@ -1,0 +1,28 @@
+# Local PostgreSQL for development. Start with `npm run db:up`, stop with `npm run db:down`.
+# Data lives in the named volume below, so it survives restarts and `db:down`.
+services:
+  db:
+    image: postgres:18-alpine
+    container_name: sun-and-soil-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sunsoil}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only}
+      POSTGRES_DB: ${POSTGRES_DB:-sunsoil}
+    ports:
+      # Only this computer can connect; nothing else on your network can.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Postgres 18 images keep data under /var/lib/postgresql/<version>.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # Keeps the container from using more than 512 MB of memory.
+    mem_limit: 512m
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+    name: sun-and-soil-pgdata

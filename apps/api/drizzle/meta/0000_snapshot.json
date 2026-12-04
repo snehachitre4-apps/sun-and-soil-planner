@@ -1,0 +1,230 @@
+{
+  "id": "076c5612-8ed1-4d8b-bea7-1c6a99baa64d",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.freeze_stations": {
+      "name": "freeze_stations",
+      "schema": "",
+      "columns": {
+        "station_id": {
+          "name": "station_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state": {
+          "name": "state",
+          "type": "char(2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "latitude": {
+          "name": "latitude",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "longitude": {
+          "name": "longitude",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "elevation_ft": {
+          "name": "elevation_ft",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_spring_32f": {
+          "name": "last_spring_32f",
+          "type": "char(5)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "first_fall_32f": {
+          "name": "first_fall_32f",
+          "type": "char(5)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "frost_free": {
+          "name": "frost_free",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {
+        "freeze_stations_lat_idx": {
+          "name": "freeze_stations_lat_idx",
+          "columns": [
+            {
+              "expression": "latitude",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "freeze_stations_lat": {
+          "name": "freeze_stations_lat",
+          "value": "\"freeze_stations\".\"latitude\" between -90 and 90"
+        },
+        "freeze_stations_lon": {
+          "name": "freeze_stations_lon",
+          "value": "\"freeze_stations\".\"longitude\" between -180 and 180"
+        },
+        "freeze_stations_dates_format": {
+          "name": "freeze_stations_dates_format",
+          "value": "\"freeze_stations\".\"last_spring_32f\" ~ '^[0-1][0-9]-[0-3][0-9]$' and \"freeze_stations\".\"first_fall_32f\" ~ '^[0-1][0-9]-[0-3][0-9]$'"
+        },
+        "freeze_stations_dates_or_frost_free": {
+          "name": "freeze_stations_dates_or_frost_free",
+          "value": "(\"freeze_stations\".\"frost_free\" and \"freeze_stations\".\"last_spring_32f\" is null and \"freeze_stations\".\"first_fall_32f\" is null)\n        or (not \"freeze_stations\".\"frost_free\" and \"freeze_stations\".\"last_spring_32f\" is not null and \"freeze_stations\".\"first_fall_32f\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.zip_locations": {
+      "name": "zip_locations",
+      "schema": "",
+      "columns": {
+        "zip": {
+          "name": "zip",
+          "type": "char(5)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "latitude": {
+          "name": "latitude",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "longitude": {
+          "name": "longitude",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "zip_locations_lat_idx": {
+          "name": "zip_locations_lat_idx",
+          "columns": [
+            {
+              "expression": "latitude",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "zip_locations_zip_digits": {
+          "name": "zip_locations_zip_digits",
+          "value": "\"zip_locations\".\"zip\" ~ '^[0-9]{5}$'"
+        },
+        "zip_locations_lat": {
+          "name": "zip_locations_lat",
+          "value": "\"zip_locations\".\"latitude\" between -90 and 90"
+        },
+        "zip_locations_lon": {
+          "name": "zip_locations_lon",
+          "value": "\"zip_locations\".\"longitude\" between -180 and 180"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.zip_zones": {
+      "name": "zip_zones",
+      "schema": "",
+      "columns": {
+        "zip": {
+          "name": "zip",
+          "type": "char(5)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "zone": {
+          "name": "zone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "temp_low_f": {
+          "name": "temp_low_f",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "temp_high_f": {
+          "name": "temp_high_f",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "zip_zones_zip_digits": {
+          "name": "zip_zones_zip_digits",
+          "value": "\"zip_zones\".\"zip\" ~ '^[0-9]{5}$'"
+        },
+        "zip_zones_zone_label": {
+          "name": "zip_zones_zone_label",
+          "value": "\"zip_zones\".\"zone\" ~ '^(1[0-3]|[1-9])[ab]$'"
+        },
+        "zip_zones_range_5f": {
+          "name": "zip_zones_range_5f",
+          "value": "\"zip_zones\".\"temp_high_f\" - \"zip_zones\".\"temp_low_f\" = 5"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
