@@ -1,4 +1,4 @@
-import adapter from '@sveltejs/adapter-node';
+import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, loadEnv } from 'vite';
 
@@ -15,8 +15,9 @@ export default defineConfig(({ mode }) => {
           runes: ({ filename }) =>
             filename.split(/[/\\]/).includes('node_modules') ? undefined : true
         },
-        adapter: adapter(),
-        // SvelteKit adds hashes or nonces for its own inline scripts, so no script needs 'unsafe-inline'.
+        // A plain folder of files (apps/web/build) for a free static host; every address gets index.html.
+        adapter: adapter({ fallback: 'index.html' }),
+        // SvelteKit adds a <meta> policy with hashes for its own inline scripts, so no script needs 'unsafe-inline'.
         // Styles allow inline because Svelte sets style attributes (bed drawing sizes, colours).
         csp: {
           mode: 'auto',
@@ -31,8 +32,8 @@ export default defineConfig(({ mode }) => {
             'worker-src': ['self'],
             'object-src': ['none'],
             'base-uri': ['self'],
-            'form-action': ['self'],
-            'frame-ancestors': ['none']
+            'form-action': ['self']
+            // frame-ancestors can't go in a <meta> policy; X-Frame-Options: DENY is sent as a header instead.
           }
         }
       })

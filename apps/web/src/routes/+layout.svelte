@@ -16,8 +16,10 @@
     const slow = setTimeout(() => (server = navigator.onLine ? 'waking' : 'offline'), 2500);
     for (let tries = 0; tries < 20; tries++) {
       try {
+        // A sleeping host can answer with its own HTML page, so check for our JSON, not just "200".
         const res = await fetch('/api/health', { cache: 'no-store' });
-        if (res.ok) break;
+        const body = res.ok ? await res.json().catch(() => null) : null;
+        if (body?.status === 'ok') break;
       } catch {
         if (!navigator.onLine) server = 'offline';
       }

@@ -129,3 +129,27 @@ onSetupSaved((setup) => {
   account.sync = 'saving';
   timer = setTimeout(() => push(setup), 800);
 });
+
+/** True when this server can email password-reset links (SMTP is set up). */
+export async function passwordResetAvailable(): Promise<boolean> {
+  try {
+    const res = await fetch('/api/account/features');
+    return res.ok && Boolean(((await res.json()) as { passwordReset?: boolean }).passwordReset);
+  } catch {
+    return false;
+  }
+}
+
+/** Emails a reset link. The answer is the same whether or not the email has an account. */
+export async function requestPasswordReset(email: string): Promise<string | null> {
+  const res = await call('request-password-reset', { email, redirectTo: '/reset-password' });
+  return res.ok ? null : problem(res);
+}
+
+/** Sets a new password with the token from the emailed link. Signs out every other device. */
+export async function resetPassword(token: string, newPassword: string): Promise<string | null> {
+  const res = await call('reset-password', { token, newPassword });
+  if (res.ok) return null;
+  if (res.status === 400) return 'This reset link has expired or was already used. Ask for a new one.';
+  return problem(res);
+}

@@ -1,6 +1,54 @@
-# Render Blueprint: one free web service runs the API and serves the web app (see apps/api/src/web.ts).
+# Render Blueprint, two free services:
+# - sun-and-soil: the pages, a static site on Render's CDN. It never sleeps, so the app opens at once,
+#   and it forwards /api/* to the server below, so the browser sees one address (the sign-in cookie needs that).
+# - sun-and-soil-planner: the API server. It sleeps after 15 idle minutes; the app shows
+#   "Waking up the garden…" until it answers. Visits to its own address are sent on to the static site.
 # The database is Neon (free Postgres); paste its connection string as DATABASE_URL when Render asks.
 services:
+  - type: web
+    name: sun-and-soil
+    runtime: static
+    buildCommand: npm ci --include=dev && npm run build
+    staticPublishPath: apps/web/build
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+    routes:
+      # First match wins, and a real file always wins over a rule.
+      # If Render gave the server another address, change it here.
+      - type: rewrite
+        source: /api/*
+        destination: https://sun-and-soil-planner.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      # Marks pages as ours, so the service worker caches them (see apps/web/src/service-worker.ts).
+      - path: /*
+        name: X-Sun-And-Soil
+        value: "1"
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=(self)
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
+      - path: /_app/immutable/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /service-worker.js
+        name: Cache-Control
+        value: no-cache
+
   - type: web
     name: sun-and-soil-planner
     runtime: node
@@ -19,7 +67,7 @@ services:
         value: "true"
       - key: DATABASE_URL
         sync: false
-      # The live address, for example https://sun-and-soil-planner.onrender.com
+      # The static site's address (where people open the app), for example https://sun-and-soil.onrender.com
       - key: BETTER_AUTH_URL
         sync: false
       - key: BETTER_AUTH_SECRET
@@ -32,3 +80,15 @@ services:
       # The daily GitHub Action sends this to /api/push/send-due; copy it into the repo's CRON_SECRET secret.
       - key: CRON_SECRET
         generateValue: true
+      # "Forgot password?" emails (optional). Any SMTP service works; docs/DEPLOY.md uses Brevo's free plan.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      # A sender address the email service has verified, for example Sun & Soil <you@example.com>
+      - key: MAIL_FROM
+        sync: false

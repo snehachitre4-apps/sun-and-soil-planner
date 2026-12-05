@@ -33,6 +33,8 @@ export function buildApp(
     auth?: Auth;
     /** The database gardens, seeds and the care log are saved in; defaults to db.db. */
     gardenDb?: AnyDb;
+    /** True when "Forgot password?" emails can be sent. */
+    passwordReset?: boolean;
     /** Phone reminders, when VAPID keys and CRON_SECRET are set. */
     push?: PushOptions;
   } = {},
@@ -55,7 +57,7 @@ export function buildApp(
   referenceRoutes(app, data);
   bedCheckRoutes(app, data);
   climateRoutes(app, options.climate ?? notLoadedClimateStore);
-  authRoutes(app, options.auth ?? null);
+  authRoutes(app, options.auth ?? null, { passwordReset: options.passwordReset ?? false });
   const userDb = options.gardenDb ?? (options.db?.db as AnyDb | undefined) ?? null;
   gardenRoutes(app, options.auth ?? null, userDb);
   seedRoutes(app, options.auth ?? null, userDb);

@@ -16,8 +16,12 @@ const sw = self as unknown as ServiceWorkerGlobalScope;
 const CACHE = `sun-and-soil-${version}`;
 // Paths come relative to the base path; this app is served from "/".
 const APP_FILES = [...immutable, ...assets].map(({ path }) => (path.startsWith('/') ? path : `/${path}`));
-const PAGES = ['/', '/plan', '/seeds', '/log', '/account', '/sources'];
+// Every page is the same index.html (adapter-static fallback); the browser draws the rest.
+const PAGES = ['/'];
 const REFERENCE = ['/api/crops', '/api/companions', '/api/companion-plants', '/api/planting-times'];
+
+/** True for answers from our own server (see securityHeaders in apps/api/src/web.ts), not a host's holding page. */
+const ours = (res: Response) => res.ok && res.headers.get('x-sun-and-soil') === '1';
 
 sw.addEventListener('install', (event) => {
   event.waitUntil(
@@ -25,7 +29,12 @@ sw.addEventListener('install', (event) => {
       const cache = await caches.open(CACHE);
       await cache.addAll(APP_FILES);
       // Pages and reference data are a bonus: a failure here must not stop the install.
-      await Promise.allSettled([...PAGES, ...REFERENCE].map((url) => cache.add(url)));
+      await Promise.allSettled(
+        [...PAGES, ...REFERENCE].map(async (url) => {
+          const res = await fetch(url);
+          if (ours(res)) await cache.put(url, res);
+        })
+      );
       await sw.skipWaiting();
     })()
   );
@@ -42,9 +51,14 @@ sw.addEventListener('activate', (event) => {
 
 async function networkFirst(request: Request, timeoutMs: number, fallbackUrl?: string): Promise<Response> {
   const cache = await caches.open(CACHE);
-  const network = fetch(request).then((res) => {
-    if (res.ok) cache.put(request, res.clone());
-    return res;
+  const saved = async () => (await cache.match(request)) ?? (fallbackUrl ? await cache.match(fallbackUrl) : undefined);
+  const network = fetch(request).then(async (res) => {
+    if (ours(res)) {
+      cache.put(request, res.clone());
+      return res;
+    }
+    // The server is asleep and the host sent its own page: show our saved copy instead, when there is one.
+    return (await saved()) ?? res;
   });
   const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs));
   try {
@@ -53,8 +67,7 @@ async function networkFirst(request: Request, timeoutMs: number, fallbackUrl?: s
   } catch {
     // Offline: fall through to the saved copy.
   }
-  const saved = (await cache.match(request)) ?? (fallbackUrl ? await cache.match(fallbackUrl) : undefined);
-  return saved ?? network;
+  return (await saved()) ?? network;
 }
 
 sw.addEventListener('fetch', (event) => {

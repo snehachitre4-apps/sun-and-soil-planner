@@ -1,33 +1,56 @@
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import type { IncomingMessage, ServerResponse } from 'node:http';
+import { readFile, stat } from 'node:fs/promises';
+import { extname, join, normalize, sep } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 
-type NodeHandler = (req: IncomingMessage, res: ServerResponse, next: () => void) => void;
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json',
+  '.webmanifest': 'application/manifest+json',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+};
 
 /**
- * In production one server does everything: Fastify answers /api/* and hands every other GET to the
- * built SvelteKit app (apps/web/build/handler.js from adapter-node). One origin means the sign-in
- * cookie works with no CORS setup, and one free Render service instead of two.
+ * Serves the built web app (apps/web/build, a plain folder from adapter-static) so `npm start` runs
+ * everything in one process. Live, the same folder is a free Render static site that forwards /api
+ * here (render.yaml), so pages open at once even while this server is still waking up.
+ * Any address that is not a file gets index.html, and the browser draws the page.
  * Returns false when the web app has not been built, so the API still starts on its own.
  */
-export async function serveWeb(app: FastifyInstance, buildDir: string): Promise<boolean> {
-  const file = join(buildDir, 'handler.js');
-  if (!existsSync(file)) return false;
-  const { handler } = (await import(pathToFileURL(file).href)) as { handler: NodeHandler };
+export async function serveWeb(app: FastifyInstance, buildDir: string, siteUrl?: string): Promise<boolean> {
+  // Live, pages belong on the static site. A visit to this server's own address is sent there,
+  // so an old link still works and sign-in always happens on the address the cookie belongs to.
+  const site = siteUrl?.startsWith('https://') ? new URL(siteUrl) : null;
+  const root = normalize(buildDir);
+  const index = join(root, 'index.html');
+  if (!existsSync(index)) return false;
 
   app.route({
     method: ['GET', 'HEAD'],
     url: '/*',
-    handler(request, reply) {
+    async handler(request, reply) {
+      let path = '/';
+      try {
+        path = decodeURIComponent(request.url.split('?')[0] ?? '/');
+      } catch {
+        // A broken %-escape is not a file; it gets the page like any other address.
+      }
       // An unknown /api address is a mistake, not a page: answer like the rest of the API.
-      if (request.url.startsWith('/api/')) return reply.code(404).send({ error: 'Not found.' });
-      reply.hijack();
-      handler(request.raw, reply.raw, () => {
-        reply.raw.statusCode = 404;
-        reply.raw.end('Not found');
-      });
+      if (path.startsWith('/api/')) return reply.code(404).send({ error: 'Not found.' });
+      if (site && request.host !== site.host) return reply.redirect(new URL(request.url, site).href, 302);
+      const file = normalize(join(root, path));
+      const inside = file.startsWith(root + sep);
+      const isFile = inside && (await stat(file).catch(() => null))?.isFile();
+      const chosen = isFile ? file : index;
+      // Hashed app files never change; the page and the service worker must always be fresh.
+      reply.header('cache-control', path.startsWith('/_app/immutable/') ? 'public, max-age=31536000, immutable' : 'no-cache');
+      reply.type(TYPES[extname(chosen)] ?? 'application/octet-stream');
+      return reply.send(await readFile(chosen));
     },
   });
   return true;
@@ -40,6 +63,9 @@ export async function serveWeb(app: FastifyInstance, buildDir: string): Promise<
 export function securityHeaders(app: FastifyInstance, https: boolean): void {
   app.addHook('onRequest', async (_request, reply) => {
     const res = reply.raw;
+    // Marks answers from this app. The service worker only caches these, never a host's own
+    // "waking up" page, which can arrive with status 200 while the free server starts.
+    res.setHeader('X-Sun-And-Soil', '1');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('X-Frame-Options', 'DENY');

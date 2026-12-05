@@ -36,24 +36,25 @@ npm run check           # type checks for every workspace
 npm run db:down         # stops the database; your data stays in the Docker volume
 npm run db:load-climate -- --refresh   # download the climate files again (new editions come about once a decade)
 npm run build           # builds the web app for production
-npm start               # one server: the API plus the built web app on API_PORT (or PORT)
+npm start               # the API plus the built web app, on API_PORT (or PORT)
 ```
 
 ## Production
 
-In production one Node server does everything: Fastify answers `/api/*` and hands every other page to the
-built SvelteKit app (`apps/web/build/handler.js`). One origin means the sign-in cookie needs no CORS setup,
-and it fits in one free Render web service. The database is Neon's free Postgres.
+The web app is built into a plain folder of files (SvelteKit's static adapter, `apps/web/build`) and served by a
+free Render static site, which never sleeps. That site forwards `/api/*` to the Fastify server, so the browser
+sees one address and the sign-in cookie needs no CORS setup. The database is Neon's free Postgres.
 
-- `render.yaml` describes the service. Render runs `npm ci --include=dev && npm run build`, then `npm start`,
-  and checks `/api/health`. With `MIGRATE_ON_START=true` the server applies migrations as it starts.
-- Every response gets safe browser headers (no sniffing, no framing, HSTS on HTTPS), and pages get a
+- `render.yaml` describes both services. The server runs `npm start` and is checked at `/api/health`; with
+  `MIGRATE_ON_START=true` it applies migrations as it starts. Visits to the server's own address are sent on to
+  the static site. `npm start` also serves the built pages itself, for running everything locally.
+- Every response gets safe browser headers (no sniffing, no framing, HSTS on HTTPS), and the page carries a
   Content-Security-Policy from SvelteKit that allows only this site's own scripts.
-- Sign-in and sign-up allow 5 tries a minute per address (Better Auth's rate limit).
+- Sign-in and sign-up allow 5 tries a minute per address (Better Auth's rate limit); password-reset emails 3.
 - The app is installable on phones (web manifest and icons). A service worker keeps app files, pages and the
   cited reference data, so the plan opens offline; gardens, seeds, the log and sign-in are never cached.
-- The free server sleeps after about 15 minutes without visitors and takes up to a minute to wake. The
-  page then says "Waking up the garden…" instead of looking broken.
+- The free server sleeps after about 15 minutes without visitors and takes up to a minute to wake. Pages
+  still open at once from the static site, and say "Waking up the garden…" until the server answers.
 - `.github/workflows/ci.yml` runs `npm run verify` and the build on every pull request.
 - Step-by-step deployment, free-tier limits and fixes for common problems: [docs/DEPLOY.md](docs/DEPLOY.md).
 
@@ -156,6 +157,11 @@ Guests can use everything, and their garden stays in the browser. Signing in (em
 Passwords are hashed by Better Auth and the session is an HTTP-only cookie. The API checks a saved garden with the
 same `cleanGardenSetup` rule the browser uses, so nothing invalid is stored. At sign-in the newer copy wins
 (this browser or the account), and after that every change is saved to the account a moment later.
+
+Password fields have an eye button to check what was typed. "Forgot password?" emails a link that works for
+1 hour; setting a new password signs out every other device. It appears only when SMTP is set up (`SMTP_*` and
+`MAIL_FROM` in `.env.example`; any provider, the deploy guide uses Brevo's free plan). The answer is the same
+whether or not an email has an account, so the form can't be used to find out who signed up.
 
 To turn it on locally: run `npm run db:up` and `npm run db:migrate`, then set `BETTER_AUTH_SECRET` in `.env`
 (the command to make one is in `.env.example`). Without a secret the API logs a note and sign-in answers 503.
@@ -355,7 +361,9 @@ Each decision, the reason, and what was weighed against it. New rows are added a
 | CSV for seed import and export | Any spreadsheet opens it, and people often already keep a seed list in one | A custom file format, or typing every seed by hand |
 | Care log entries by day, with harvests as lb, oz or a count | Gardeners think in days and in "how much did I pick"; a count fits crops like cucumbers that are rarely weighed | Timestamps, or weight only |
 | "Done" on This week tasks writes to the log | Logging is one tap at the moment the task is done, so beginners actually keep a record | A separate checklist that is not saved |
-| One server for the API and the web pages in production | One origin, so cookies work without CORS; one free service instead of two sharing the free hours | Separate web and API services, or a static site plus an API |
+| Pages on a free static site that forwards /api to the server | Pages open at once even while the free server wakes, instead of Render's start-up screen; still one address for the cookie | One server for pages and API (shows the host's waking screen), or a paid always-on server |
+| Service worker caches only answers marked as ours (X-Sun-And-Soil header) | A host's "waking up" page can arrive with status 200; it must never be saved as the app | Caching every 200 answer |
+| Password reset by emailed link over plain SMTP | Any free provider works and can be swapped by changing settings, not code | A provider's own API and SDK, or no way back into a forgotten account |
 | Migrations when the server starts | Render's free plan has no release step; Drizzle migrations only add and are safe to run again | Running migrations by hand after each deploy |
 | Offline app shell, but personal data never cached | The plan opens on a phone in the garden with no signal, and nobody's saved data sits in a shared cache | No offline support, or caching every API answer |
 | Daily reminders from a scheduled GitHub Action calling the app | Free, and the call wakes the sleeping server; Render's cron jobs are paid | A paid cron job, or a timer inside a server that sleeps |

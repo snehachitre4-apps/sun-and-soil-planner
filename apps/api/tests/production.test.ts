@@ -1,7 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,12 +17,12 @@ const auth = createAuth(db, { secret: 'test-secret-that-is-at-least-32-character
 const app = buildApp({ auth, gardenDb: db });
 securityHeaders(app, true);
 
-// A stand-in for the built SvelteKit app: answers "/" and passes everything else on.
+// A stand-in for the built web app (adapter-static): one page and one hashed app file.
 const web = mkdtempSync(join(tmpdir(), 'web-build-'));
-writeFileSync(
-  join(web, 'handler.js'),
-  `export const handler = (req, res, next) => req.url === '/' ? res.end('<h1>page</h1>') : next();`,
-);
+writeFileSync(join(web, 'index.html'), '<h1>page</h1>');
+mkdirSync(join(web, '_app', 'immutable'), { recursive: true });
+writeFileSync(join(web, '_app', 'immutable', 'app.js'), 'export {};');
+writeFileSync(join(tmpdir(), 'secret.txt'), 'not for the web');
 
 beforeAll(async () => {
   await migrate(drizzle(client), { migrationsFolder: fileURLToPath(new URL('../drizzle', import.meta.url)) });
@@ -37,8 +37,34 @@ describe('production server', () => {
   it('serves web pages and the API from one origin', async () => {
     const page = await app.inject({ url: '/' });
     expect(page.body).toBe('<h1>page</h1>');
+    expect(page.headers['content-type']).toMatch(/text\/html/);
     expect((await app.inject({ url: '/api/health' })).json().status).toBe('ok');
-    expect((await app.inject({ url: '/nowhere' })).statusCode).toBe(404);
+  });
+
+  it('answers every page address with index.html, and app files as themselves', async () => {
+    const page = await app.inject({ url: '/plan?zip=66502' });
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toBe('<h1>page</h1>');
+    expect(page.headers['cache-control']).toBe('no-cache');
+    const file = await app.inject({ url: '/_app/immutable/app.js' });
+    expect(file.body).toBe('export {};');
+    expect(file.headers['cache-control']).toMatch(/immutable/);
+  });
+
+  it('never serves files from outside the build folder', async () => {
+    for (const url of ['/../secret.txt', '/%2e%2e/secret.txt', '/..%2fsecret.txt']) {
+      expect((await app.inject({ url })).body).toBe('<h1>page</h1>');
+    }
+  });
+
+  it('sends visits to its own address on to the static site', async () => {
+    const other = buildApp();
+    await serveWeb(other, web, 'https://garden.example');
+    const res = await other.inject({ url: '/plan?x=1', headers: { host: 'api.example' } });
+    expect(res.statusCode).toBe(302);
+    expect(res.headers.location).toBe('https://garden.example/plan?x=1');
+    expect((await other.inject({ url: '/plan', headers: { host: 'garden.example' } })).statusCode).toBe(200);
+    await other.close();
   });
 
   it('answers an unknown API address with JSON, not a page', async () => {
