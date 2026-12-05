@@ -204,8 +204,12 @@ corn, beets) show the temperature, not a made-up date, and crops with no cited t
 days before planting out ([Utah State Extension](https://extension.usu.edu/vegetableguide/production/transplant-production)).
 Thinning is 3 to 5 weeks after sowing, down to the crop's MF315 in-row spacing, for the crops
 [WSU Extension](https://wpcdn.web.wsu.edu/extension/uploads/sites/57/2020/04/06-07-13_Thining-Vegetables-June-Garden.pdf)
-names (never peas, bush beans or transplants). The plan screen lists "This week" and "Coming up", and
-"Add to my calendar" downloads an `.ics` file of every task.
+names (never peas, bush beans or transplants). The plan page has two tabs. **Bed layout** shows the drawing with
+neighbours, helpful herbs and flowers, and the plan in words beside it, so a change to the bed shows up at once.
+**Calendar** shows one month at a time, each crop in its own colour and each job as a bar across the days it can be
+done, next to "This week" and "Coming up". "Add dates to my calendar" (on the Calendar tab only, pinned to the bottom
+on phones) downloads an `.ics` file of every task. Step pills above every setup step and the plan go back to any
+earlier step with its answers kept, and a square bed skips the "which way does the long side run" question.
 
 ### Where crops go in the bed
 
@@ -369,6 +373,10 @@ Each decision, the reason, and what was weighed against it. New rows are added a
 | Daily reminders from a scheduled GitHub Action calling the app | Free, and the call wakes the sleeping server; Render's cron jobs are paid | A paid cron job, or a timer inside a server that sleeps |
 | A reminder only on the day a job's window opens | One clear nudge per job, never a daily nag; the This week list covers the rest | A notification every day a window is open |
 | One server, plain Web Push | Works in every major browser and on installed iPhone apps, with no app store or paid push service | A native app, or a hosted notification service |
+| Plan page in two tabs, Bed layout first | The bed and its neighbours stay together, so changes to the bed are easy to see; dates get a page of their own | One long page, where the calendar button fell off screen with many crops |
+| Month calendar with coloured windows | A planting window is a range of days, so bars across a month show "any day in here works" at a glance | A list only, or a week-by-week table that gets long |
+| Calendar button only on the Calendar tab | It belongs with the dates, and on phones it stays pinned where a thumb can reach it | A button under every list |
+| Step pills that link back | Anyone can fix an earlier answer without starting over | A plain "Step 2 of 3" bar |
 | One branch and pull request per checkpoint | Small, reviewed, tested steps with a written record of what changed and why | Committing straight to main |
 
 ## License

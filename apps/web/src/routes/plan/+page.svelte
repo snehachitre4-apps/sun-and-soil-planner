@@ -1,7 +1,11 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
+  import { page } from '$app/state';
+  import { replaceState } from '$app/navigation';
   import {
     bedSizeLabel,
+    buildCountdown,
+    frostDateFor,
     checkCapacity,
     everydayName,
     placeCrops,
@@ -24,6 +28,10 @@
   import BedPlan, { type PlanBand } from '#lib/components/BedPlan.svelte';
   import FitMeter from '#lib/components/FitMeter.svelte';
   import SproutLoader from '#lib/components/SproutLoader.svelte';
+  import StepNav from '#lib/components/StepNav.svelte';
+  import MonthCalendar from '#lib/components/MonthCalendar.svelte';
+  import PreparingPlan from '#lib/components/PreparingPlan.svelte';
+  import { downloadPlantingCalendar } from '#lib/plan-calendar.ts';
   import { loadCompanionPlants, loadCompanions, loadCrops, loadPlantingTimes } from '#lib/crops.ts';
   import { account } from '#lib/account.svelte.ts';
   import { loadSetup, saveSetup, type SavedHelper, type SavedPlanting } from '#lib/setup.ts';
@@ -60,8 +68,37 @@
     if (account.version) readSetup();
   });
 
+  /** Just came from picking crops: show "Preparing your plan" for a moment, then the bed layout. */
+  let preparing = $state(false);
+  type Tab = 'bed' | 'calendar';
+  let tab = $state<Tab>('bed');
+
+  function pickTab(next: Tab, focus = false) {
+    tab = next;
+    const url = new URL(location.href);
+    if (next === 'calendar') url.searchParams.set('tab', 'calendar');
+    else url.searchParams.delete('tab');
+    replaceState(url, page.state);
+    if (focus) tick().then(() => document.getElementById(`tab-${next}`)?.focus());
+  }
+  function tabKeys(e: KeyboardEvent) {
+    if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
+      e.preventDefault();
+      const next: Tab = e.key === 'Home' ? 'bed' : e.key === 'End' ? 'calendar' : tab === 'bed' ? 'calendar' : 'bed';
+      pickTab(next, true);
+    }
+  }
+
   onMount(async () => {
     readSetup();
+    tab = page.url.searchParams.get('tab') === 'calendar' ? 'calendar' : 'bed';
+    if (page.url.searchParams.has('fresh')) {
+      preparing = true;
+      const url = new URL(location.href);
+      url.searchParams.delete('fresh');
+      replaceState(url, page.state);
+      setTimeout(() => (preparing = false), 1300);
+    }
     try {
       [cropFile, pairs, helpers, times] = await Promise.all([loadCrops(), loadCompanions(), loadCompanionPlants(), loadPlantingTimes()]);
     } catch {
@@ -114,6 +151,17 @@
   const bandTitle = (i: number, n: number) =>
     n === 1 ? 'Whole bed' : i === 0 ? `North ${sideWord}` : i === n - 1 ? `South ${sideWord}` : 'Middle';
 
+  const countdown = $derived(
+    times && climate?.station.lastSpring32F
+      ? buildCountdown(
+          frostDateFor(climate.station.lastSpring32F, today),
+          plantings.map((p) => ({ id: p.crop.id, spacingInRowIn: p.crop.spacingInRowIn })),
+          times
+        )
+      : null
+  );
+  const download = () => countdown && times && downloadPlantingCalendar(countdown, nameOf, times);
+
   const underplant = $derived(underplantTips(items));
   const helperReport = $derived(helpers ? suggestHelpers(helpers, items.map((i) => i.cropId)) : null);
 
@@ -147,64 +195,68 @@
 </script>
 
 <svelte:head>
-  <title>Your bed plan · Sun & Soil Planner</title>
+  <title>Your plan · Sun & Soil Planner</title>
 </svelte:head>
 
 <main>
   {#if problem}
     <p class="error" role="alert">{problem}</p>
   {:else if !bed || saved.length === 0}
-    <h1>Your bed plan</h1>
+    <h1>Your plan</h1>
     <p class="lead">Tell us your bed size and what you want to grow first.</p>
     <a class="btn-primary" href={bed ? '/grow' : '/'}>{bed ? 'Pick crops' : 'Start setup'}</a>
+  {:else if preparing}
+    <PreparingPlan crops={saved.length + added.length} bedLabel={bedSizeLabel(bed)} />
   {:else if !placement || !report}
     <SproutLoader label="Laying out your bed" />
   {:else}
-    <div class="layout">
-      <section class="drawing" aria-labelledby="plan-title">
-        <h1 id="plan-title">Your bed plan</h1>
-        <p class="lead">{bedSizeLabel(bed)} bed, long side running {bed.orientation === 'east-west' ? 'east to west' : 'north to south'}.</p>
-        <BedPlan {bed} orientation={bed.orientation} {bands} />
-        <FitMeter {report} {fix} fixCropName={fix?.kind === 'fewer' ? (byId.get(fix.cropId)?.name ?? null) : null} />
-        <div class="actions">
-          <a class="btn-outline" href="/grow">Change crops</a>
-          <a class="btn-outline" href="/bed">Change bed</a>
+    <StepNav current={4} />
+    <header class="top">
+      <div>
+        <h1 id="plan-title">Your plan</h1>
+        <p class="lead">{bedSizeLabel(bed)} bed{bed.lengthIn === bed.widthIn ? '' : `, long side running ${bed.orientation === 'east-west' ? 'east to west' : 'north to south'}`}.</p>
+      </div>
+      {#if tab === 'calendar' && countdown?.tasks.length}
+        <div class="cta">
+          <button type="button" class="btn-primary" onclick={download}>Add dates to my calendar</button>
+          <p class="muted small">Works with Google, Apple and Outlook calendars.</p>
         </div>
-        <p class="muted keep">
-          {#if account.user}
-            {account.sync === 'saving' ? 'Saving to your account…' : account.sync === 'failed' ? 'Not saved to your account yet. We will try again.' : 'Saved to your account.'}
-          {:else if account.checked}
-            Saved in this browser. <a class="link" href="/account">Sign in</a> to keep it on all your devices.
-          {/if}
-        </p>
-      </section>
+      {/if}
+    </header>
 
-      <div class="explain">
-        <section aria-labelledby="words">
-          <h2 id="words">Your plan in words</h2>
-          <ol class="bands">
-            {#each bands as band, i (band.height)}
-              <li>
-                <strong>{bandTitle(i, bands.length)}:</strong>
-                {band.cells.map((c) => `${c.name} (${c.quantity}${c.trellised ? ', on a trellis' : ''})`).join(', ')}
-              </li>
-            {/each}
-          </ol>
+    <div class="tabs" role="tablist" aria-label="Your plan">
+      {#each ([['bed', 'Bed layout'], ['calendar', 'Calendar']] as const) as [id, label] (id)}
+        <button
+          type="button"
+          role="tab"
+          id="tab-{id}"
+          aria-selected={tab === id}
+          aria-controls="panel-{id}"
+          tabindex={tab === id ? 0 : -1}
+          onclick={() => pickTab(id)}
+          onkeydown={tabKeys}>{label}</button>
+      {/each}
+    </div>
+
+    {#if tab === 'bed'}
+      <div class="layout" role="tabpanel" id="panel-bed" aria-labelledby="tab-bed">
+        <section class="drawing" aria-label="Bed drawing">
+          <BedPlan {bed} orientation={bed.orientation} {bands} />
+          <FitMeter {report} {fix} fixCropName={fix?.kind === 'fewer' ? (byId.get(fix.cropId)?.name ?? null) : null} />
+          <div class="actions">
+            <a class="btn-outline" href="/grow">Change crops</a>
+            <a class="btn-outline" href="/bed">Change bed</a>
+          </div>
+          <p class="muted keep">
+            {#if account.user}
+              {account.sync === 'saving' ? 'Saving to your account…' : account.sync === 'failed' ? 'Not saved to your account yet. We will try again.' : 'Saved to your account.'}
+            {:else if account.checked}
+              Saved in this browser. <a class="link" href="/account">Sign in</a> to keep it on all your devices.
+            {/if}
+          </p>
         </section>
 
-        {#if times && climate}
-          <Countdown
-            lastSpring={climate.station.lastSpring32F}
-            stationName={climate.station.name}
-            crops={plantings.map((p) => ({ id: p.crop.id, spacingInRowIn: p.crop.spacingInRowIn }))}
-            {nameOf}
-            file={times}
-            {today}
-          />
-        {:else if !climate}
-          <section><h2>When to plant</h2><p>Add your ZIP code in <a class="link" href="/">step 1</a> to see your planting dates.</p></section>
-        {/if}
-
+        <div class="explain">
         {#if placement.notes.length > 0 || underplant.length > 0}
           <section aria-labelledby="neighbours">
             <h2 id="neighbours">Neighbours</h2>
@@ -231,17 +283,6 @@
             </ul>
           </section>
         {/if}
-
-        <details>
-          <summary>How this plan works</summary>
-          <ul class="rules">
-            <li>
-              Tall and trellised crops go on the north side so they don't shade shorter ones.
-            </li>
-            <li>Crops that guides say grow well together sit side by side. Crops to keep apart go to opposite ends.</li>
-            <li>Each crop gets room for the space its plants need at normal spacing. Small plantings are drawn a little bigger so you can see them.</li>
-          </ul>
-        </details>
 
         {#if helperReport}
           <section aria-labelledby="helpers">
@@ -302,9 +343,51 @@
             <p class="muted caution">Few studies test companion planting, so treat traditional advice as worth a try, not a promise.</p>
           </section>
         {/if}
+        <section aria-labelledby="words">
+          <h2 id="words">Your plan in words</h2>
+          <ol class="bands">
+            {#each bands as band, i (band.height)}
+              <li>
+                <strong>{bandTitle(i, bands.length)}:</strong>
+                {band.cells.map((c) => `${c.name} (${c.quantity}${c.trellised ? ', on a trellis' : ''})`).join(', ')}
+              </li>
+            {/each}
+          </ol>
+        </section>
+
+        <details>
+          <summary>How this plan works</summary>
+          <ul class="rules">
+            <li>
+              Tall and trellised crops go on the north side so they don't shade shorter ones.
+            </li>
+            <li>Crops that guides say grow well together sit side by side. Crops to keep apart go to opposite ends.</li>
+            <li>Each crop gets room for the space its plants need at normal spacing. Small plantings are drawn a little bigger so you can see them.</li>
+          </ul>
+        </details>
+
         <p class="muted fine"><a class="link" href="/sources">Sources</a> for every fact in this plan.</p>
+        </div>
       </div>
-    </div>
+    {:else}
+      <div class="layout calendar" class:with-cta={countdown?.tasks.length} role="tabpanel" id="panel-calendar" aria-labelledby="tab-calendar">
+        {#if !climate}
+          <section><h2>When to plant</h2><p>Add your ZIP code in <a class="link" href="/">step 1</a> to see your planting dates.</p></section>
+        {:else if times}
+          <MonthCalendar tasks={countdown?.tasks ?? []} {nameOf} {today} />
+          <div class="explain">
+            <Countdown
+              lastSpring={climate.station.lastSpring32F}
+              stationName={climate.station.name}
+              crops={plantings.map((p) => ({ id: p.crop.id, spacingInRowIn: p.crop.spacingInRowIn }))}
+              {nameOf}
+              file={times}
+              {today}
+            />
+          </div>
+        {/if}
+      </div>
+    {/if}
   {/if}
 </main>
 
@@ -332,6 +415,60 @@
     margin: 4px 0 12px;
     color: var(--muted);
   }
+  .top {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .small {
+    font-size: 14px;
+    margin: 6px 0 0;
+  }
+  .cta {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom));
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+    text-align: center;
+  }
+  .cta .btn-primary {
+    width: 100%;
+  }
+  .with-cta {
+    padding-bottom: 96px;
+  }
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin: 14px 0 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  [role='tab'] {
+    flex: 1;
+    min-height: var(--tap);
+    padding: 0 16px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -1px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  [role='tab'][aria-selected='true'] {
+    color: var(--text);
+    border-bottom-color: var(--accent);
+  }
+  [role='tab']:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
   .layout,
   .drawing,
   .explain {
@@ -342,8 +479,8 @@
   .drawing {
     gap: 14px;
   }
-  .explain section,
-  details {
+  .explain section + section,
+  .explain > details {
     border-top: 1px solid var(--line);
     padding-top: 16px;
   }
@@ -470,11 +607,37 @@
     h1 {
       font-size: 40px;
     }
+    .top {
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: end;
+      margin-top: 24px;
+    }
+    .cta {
+      position: static;
+      padding: 0;
+      border: 0;
+      background: none;
+      text-align: right;
+    }
+    .cta .btn-primary {
+      width: auto;
+    }
+    .with-cta {
+      padding-bottom: 0;
+    }
+    .tabs {
+      max-width: 420px;
+    }
     .layout {
       display: grid;
       grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-      gap: 64px;
+      gap: 56px;
       align-items: start;
+    }
+    .layout.calendar {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      gap: 40px;
     }
     .drawing {
       position: sticky;
