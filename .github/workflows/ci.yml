@@ -1,0 +1,21 @@
+# Runs every check on each pull request and on main, so a PR shows a green tick before it is merged.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Type checks and all tests. API tests use PGlite, so no database service is needed.
+      - run: npm run verify
+      - run: npm run build

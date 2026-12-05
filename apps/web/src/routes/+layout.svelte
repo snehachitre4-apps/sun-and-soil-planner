@@ -8,7 +8,27 @@
   import { account, checkSession } from '#lib/account.svelte.ts';
 
   let { children } = $props();
-  onMount(checkSession);
+
+  // The free server sleeps when nobody has visited for a while and takes about a minute to wake.
+  // If it hasn't answered in 2.5 seconds, say so instead of looking broken.
+  let server = $state<'ok' | 'waking' | 'offline'>('ok');
+  async function wake() {
+    const slow = setTimeout(() => (server = navigator.onLine ? 'waking' : 'offline'), 2500);
+    for (let tries = 0; tries < 20; tries++) {
+      try {
+        const res = await fetch('/api/health', { cache: 'no-store' });
+        if (res.ok) break;
+      } catch {
+        if (!navigator.onLine) server = 'offline';
+      }
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+    clearTimeout(slow);
+    server = 'ok';
+  }
+  onMount(() => {
+    wake().then(checkSession);
+  });
 </script>
 
 <div class="app">
@@ -25,6 +45,13 @@
       </nav>
     </div>
   </header>
+  {#if server !== 'ok'}
+    <p class="waking" role="status">
+      {server === 'waking'
+        ? 'Waking up the garden… the free server naps when nobody visits. This takes up to a minute.'
+        : "You're offline. Your plan in this browser still works."}
+    </p>
+  {/if}
   {@render children()}
 </div>
 
@@ -84,6 +111,14 @@
       gap: 8px;
       font-size: 15px;
     }
+  }
+  .waking {
+    margin: 0;
+    padding: 10px var(--gutter);
+    text-align: center;
+    font-size: 15px;
+    background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+    border-bottom: 1px solid var(--line);
   }
   .mark {
     display: flex;

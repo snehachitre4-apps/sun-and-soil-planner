@@ -13,6 +13,8 @@ export interface AuthOptions {
   secret: string;
   /** The address people open the app at (BETTER_AUTH_URL), for example http://localhost:5173. */
   baseURL: string;
+  /** Limit sign-in attempts (on unless turned off). */
+  rateLimit?: boolean;
 }
 
 /**
@@ -27,6 +29,14 @@ export function createAuth(db: AnyDb, options: AuthOptions) {
     trustedOrigins: [options.baseURL],
     database: drizzleAdapter(db, { provider: 'pg', usePlural: true, schema }),
     emailAndPassword: { enabled: true, minPasswordLength: 8, maxPasswordLength: 128 },
+    // Slow down password guessing: 5 tries a minute per address on sign-in and sign-up, 100 for the rest.
+    // The address comes from X-Forwarded-For, which Render sets; local requests without it are not limited.
+    rateLimit: {
+      enabled: options.rateLimit ?? true,
+      window: 60,
+      max: 100,
+      customRules: { '/sign-in/email': { window: 60, max: 5 }, '/sign-up/email': { window: 60, max: 5 } },
+    },
     telemetry: { enabled: false },
   });
 }
