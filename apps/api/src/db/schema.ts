@@ -218,3 +218,22 @@ export const careLog = pgTable(
     check('care_log_crop_name', sql`char_length(${t.cropName}) <= 60`),
   ],
 );
+
+/** Phones and browsers that turned on reminders. One row per browser; removed when the person turns them off. */
+export const pushSubscriptions = pgTable(
+  'push_subscriptions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** The browser's push service address; unique per browser. */
+    endpoint: text('endpoint').notNull().unique(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    /** The last day a reminder went out, so a second run on the same day sends nothing. */
+    lastSentOn: date('last_sent_on', { mode: 'string' }),
+    createdAt: created(),
+  },
+  (t) => [index('push_subscriptions_user_id_idx').on(t.userId)],
+);

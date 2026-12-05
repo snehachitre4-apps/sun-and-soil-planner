@@ -1,6 +1,33 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { account, signIn, signOut, signUp } from '#lib/account.svelte.ts';
+  import { reminderState, turnOffReminders, turnOnReminders, type ReminderState } from '#lib/push.ts';
+
+  // Phone reminders: checked once signed in. Off until the person turns them on.
+  let reminders = $state<ReminderState | null>(null);
+  let reminderBusy = $state(false);
+  let reminderError = $state<string | null>(null);
+  $effect(() => {
+    if (account.user) reminderState().then((s) => (reminders = s)).catch(() => (reminders = 'unsupported'));
+  });
+  async function toggleReminders() {
+    reminderBusy = true;
+    reminderError = null;
+    try {
+      reminders = reminders === 'on' ? await turnOffReminders() : await turnOnReminders();
+    } catch (e) {
+      reminderError = (e as Error).message;
+    }
+    reminderBusy = false;
+  }
+  const REMINDER_TEXT: Record<ReminderState, string> = {
+    on: "On for this device. You'll get a notification on the day a planting job starts.",
+    off: 'Off. Turn on to get a notification on the day a planting job starts, like starting seeds indoors.',
+    blocked: 'Notifications are blocked for this site. Allow them in your browser settings, then come back.',
+    'install-first': 'On iPhone and iPad, first add this app to your Home Screen (Share, then Add to Home Screen), then open it from there.',
+    unsupported: "This browser can't show reminders. Try Chrome, Edge, Firefox or Safari.",
+    'not-set-up': 'Reminders are not set up on this server yet.'
+  };
 
   let mode = $state<'sign-in' | 'sign-up'>('sign-in');
   let email = $state('');
@@ -52,6 +79,21 @@
           <button type="button" class="btn-outline" onclick={signOut}>Sign out</button>
         </div>
         <p class="muted small">Signing out keeps your garden in this browser too.</p>
+
+        <div class="reminders">
+          <h2>Phone reminders</h2>
+          {#if reminders === null}
+            <p class="muted">Checking…</p>
+          {:else}
+            <p class="muted">{REMINDER_TEXT[reminders]}</p>
+            {#if reminders === 'on' || reminders === 'off'}
+              <button type="button" class={reminders === 'on' ? 'btn-outline' : 'btn-primary'} disabled={reminderBusy} onclick={toggleReminders}>
+                {reminderBusy ? 'One moment…' : reminders === 'on' ? 'Turn off reminders' : 'Turn on reminders'}
+              </button>
+            {/if}
+            {#if reminderError}<p class="error" role="alert">{reminderError}</p>{/if}
+          {/if}
+        </div>
       {:else}
         <form onsubmit={submit} novalidate>
           {#if mode === 'sign-up'}
@@ -152,6 +194,18 @@
   }
   .small {
     font-size: 14px;
+  }
+  .reminders {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .reminders h2 {
+    margin: 0;
+    font-size: 20px;
   }
   @media (min-width: 900px) {
     main {

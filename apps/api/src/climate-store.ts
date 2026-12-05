@@ -18,6 +18,33 @@ export interface ClimateStore {
   ready: boolean;
   byZip(zip: string): Promise<ClimateResult | null>;
   byPoint(point: LatLon): Promise<ClimateResult | null>;
+  /** Looks for the data again when it was not ready (loaded after the server started). */
+  refresh?(): Promise<void>;
+}
+
+/**
+ * Wraps a loader so data loaded after the server started is picked up without a restart:
+ * while not ready, a lookup tries the loader again, at most once a minute.
+ */
+export function retryingClimateStore(load: () => Promise<ClimateStore>, everyMs = 60_000, now = () => Date.now()): ClimateStore {
+  let inner: ClimateStore = notLoadedClimateStore;
+  let lastTry = -Infinity;
+  return {
+    get ready() {
+      return inner.ready;
+    },
+    byZip: (zip) => inner.byZip(zip),
+    byPoint: (point) => inner.byPoint(point),
+    async refresh() {
+      if (inner.ready || now() - lastTry < everyMs) return;
+      lastTry = now();
+      try {
+        inner = await load();
+      } catch {
+        // Database unreachable: try again on a later lookup.
+      }
+    },
+  };
 }
 
 export function memoryClimateStore(tables: ClimateTables): ClimateStore {

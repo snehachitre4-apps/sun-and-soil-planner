@@ -24,3 +24,11 @@ services:
         sync: false
       - key: BETTER_AUTH_SECRET
         generateValue: true
+      # Phone reminders (optional). Make the pair with: npx web-push generate-vapid-keys
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      # The daily GitHub Action sends this to /api/push/send-due; copy it into the repo's CRON_SECRET secret.
+      - key: CRON_SECRET
+        generateValue: true
