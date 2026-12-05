@@ -7,6 +7,7 @@ import { bedCheckRoutes } from './routes/bed-check.js';
 import { climateRoutes } from './routes/climate.js';
 import { gardenRoutes } from './routes/gardens.js';
 import { seedRoutes } from './routes/seeds.js';
+import { careLogRoutes } from './routes/care-log.js';
 import { referenceRoutes } from './routes/reference.js';
 
 export interface HealthResponse {
@@ -29,7 +30,7 @@ export function buildApp(
     db?: DbConnection;
     /** Sign-in, when the database and BETTER_AUTH_SECRET are set. Tests pass one built on PGlite. */
     auth?: Auth;
-    /** The database gardens and seeds are saved in; defaults to db.db. */
+    /** The database gardens, seeds and the care log are saved in; defaults to db.db. */
     gardenDb?: AnyDb;
   } = {},
 ): FastifyInstance {
@@ -55,6 +56,7 @@ export function buildApp(
   const userDb = options.gardenDb ?? (options.db?.db as AnyDb | undefined) ?? null;
   gardenRoutes(app, options.auth ?? null, userDb);
   seedRoutes(app, options.auth ?? null, userDb);
+  careLogRoutes(app, options.auth ?? null, userDb);
 
   app.get(
     '/api/health',

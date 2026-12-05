@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { boolean, char, check, doublePrecision, index, integer, jsonb, pgTable, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, char, check, date, doublePrecision, index, integer, jsonb, numeric, pgTable, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import type { GardenSetup } from '@sun-and-soil/domain';
 
 /*
@@ -183,5 +183,38 @@ export const userSeeds = pgTable(
     check('user_seeds_status', sql`${t.status} in ('have', 'want')`),
     check('user_seeds_packets', sql`${t.packets} is null or ${t.packets} between 0 and 99`),
     check('user_seeds_crop_name', sql`char_length(${t.cropName}) between 1 and 60`),
+  ],
+);
+
+/** The care log: what a signed-in user did in the garden and when. Checked by checkCareEntry in packages/domain. */
+export const careLog = pgTable(
+  'care_log',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** The day it happened, in the gardener's own calendar. */
+    day: date('day', { mode: 'string' }).notNull(),
+    kind: text('kind').notNull(),
+    cropId: text('crop_id'),
+    /** "" for the whole garden. */
+    cropName: text('crop_name').notNull().default(''),
+    /** Harvests only; numeric keeps 2.25 lb exact. */
+    amount: numeric('amount', { precision: 8, scale: 2, mode: 'number' }),
+    unit: text('unit'),
+    note: text('note').notNull().default(''),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [
+    index('care_log_user_day_idx').on(t.userId, t.day),
+    check(
+      'care_log_kind',
+      sql`${t.kind} in ('started-indoors', 'sowed', 'hardened-off', 'planted', 'thinned', 'watered', 'fertilized', 'weeded', 'pest', 'harvested', 'note')`,
+    ),
+    check('care_log_unit', sql`${t.unit} is null or ${t.unit} in ('lb', 'oz', 'count')`),
+    check('care_log_amount', sql`(${t.amount} is null) = (${t.unit} is null)`),
+    check('care_log_crop_name', sql`char_length(${t.cropName}) <= 60`),
   ],
 );
