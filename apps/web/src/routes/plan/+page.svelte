@@ -25,6 +25,7 @@
   import FitMeter from '#lib/components/FitMeter.svelte';
   import SproutLoader from '#lib/components/SproutLoader.svelte';
   import { loadCompanionPlants, loadCompanions, loadCrops, loadPlantingTimes } from '#lib/crops.ts';
+  import { account } from '#lib/account.svelte.ts';
   import { loadSetup, saveSetup, type SavedHelper, type SavedPlanting } from '#lib/setup.ts';
   import type { ClimateResult, PlantingTimeFile } from '@sun-and-soil/domain';
 
@@ -45,13 +46,22 @@
   /** Today in the user's own time zone, as YYYY-MM-DD. */
   const today = new Date().toLocaleDateString('en-CA');
 
-  onMount(async () => {
+  function readSetup() {
     const s = loadSetup();
     bed = s.bed ?? null;
     saved = s.plantings ?? [];
     custom = s.customCrops ?? [];
     added = s.helpers ?? [];
     climate = s.climate ?? null;
+  }
+
+  // Read again when a signed-in user's garden arrives from their account.
+  $effect(() => {
+    if (account.version) readSetup();
+  });
+
+  onMount(async () => {
+    readSetup();
     try {
       [cropFile, pairs, helpers, times] = await Promise.all([loadCrops(), loadCompanions(), loadCompanionPlants(), loadPlantingTimes()]);
     } catch {
@@ -160,6 +170,13 @@
           <a class="btn-outline" href="/grow">Change crops</a>
           <a class="btn-outline" href="/bed">Change bed</a>
         </div>
+        <p class="muted keep">
+          {#if account.user}
+            {account.sync === 'saving' ? 'Saving to your account…' : account.sync === 'failed' ? 'Not saved to your account yet. We will try again.' : 'Saved to your account.'}
+          {:else if account.checked}
+            Saved in this browser. <a class="link" href="/account">Sign in</a> to keep it on all your devices.
+          {/if}
+        </p>
       </section>
 
       <div class="explain">
@@ -237,14 +254,19 @@
                 {@const mine = addedOf(s.plant.id)}
                 <li>
                   <h3>{s.plant.name}</h3>
-                  <ul>
-                    {#each [...s.forYourCrops, ...(helperReport.suggested.length ? [] : s.general)] as e (e.effect + e.source)}
-                      <li>
-                        <span class="badge" class:research={e.evidence === 'research'}>{EVIDENCE[e.evidence]}</span>
-                        {e.effect}{#if e.crops !== 'any'}{' '}({e.crops.filter((c) => byId.has(c) && items.some((i) => i.cropId === c)).map(nameOf).join(', ')}){/if}.
-                      </li>
-                    {/each}
-                  </ul>
+                  {#each (['research', 'guidance'] as const) as level (level)}
+                    {@const list = [...s.forYourCrops, ...(helperReport.suggested.length ? [] : s.general)].filter((e) => e.evidence === level)}
+                    {#if list.length}
+                      <p class="level" class:research={level === 'research'}>{EVIDENCE[level]}</p>
+                      <ul>
+                        {#each list as e (e.effect + e.source)}
+                          <li>
+                            {e.effect}{#if e.crops !== 'any'}{' '}({e.crops.filter((c) => byId.has(c) && items.some((i) => i.cropId === c)).map(nameOf).join(', ')}){/if}.
+                          </li>
+                        {/each}
+                      </ul>
+                    {/if}
+                  {/each}
                   <p class="spacing">
                     {#if s.plant.spacing.length}
                       {s.plant.spacing.map(spacingText).join('; ')}.
@@ -280,6 +302,7 @@
             <p class="muted caution">Few studies test companion planting, so treat traditional advice as worth a try, not a promise.</p>
           </section>
         {/if}
+        <p class="muted fine"><a class="link" href="/sources">Sources</a> for every fact in this plan.</p>
       </div>
     </div>
   {/if}
@@ -363,28 +386,32 @@
     gap: 16px;
   }
   .helpers ul {
-    list-style: none;
-    padding: 0;
-    gap: 6px;
+    padding-left: 18px;
+    gap: 4px;
   }
-  .badge {
-    display: inline-block;
+  .level {
+    margin: 6px 0 2px;
     font-size: 13px;
-    font-weight: 600;
-    padding: 1px 8px;
-    margin-right: 4px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
     color: var(--muted);
   }
-  .badge.research {
-    border-color: var(--accent);
+  .level.research {
     color: var(--accent);
   }
   .spacing {
     margin: 6px 0 0;
     font-size: 15px;
     color: var(--muted);
+  }
+  .keep {
+    margin: 0;
+    font-size: 15px;
+  }
+  .fine {
+    margin: 8px 0 0;
+    font-size: 14px;
   }
   .add {
     margin-top: 8px;

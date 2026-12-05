@@ -1,4 +1,5 @@
 import { buildApp } from './app.js';
+import { createAuth, type AnyDb, type Auth } from './auth.js';
 import { notLoadedClimateStore, postgresClimateStore, type ClimateStore } from './climate-store.js';
 import { connect } from './db/client.js';
 
@@ -28,7 +29,16 @@ if (db) {
   if (!climate.ready) console.warn('Climate tables are empty. Run: npm run db:migrate && npm run db:load-climate');
 }
 
-const app = buildApp({ logger: true, db, climate });
+// Sign-in needs the database and a secret of at least 32 characters. Without them the app still works for guests.
+const secret = process.env.BETTER_AUTH_SECRET ?? '';
+let auth: Auth | undefined;
+if (db && secret.length >= 32) {
+  auth = createAuth(db.db as unknown as AnyDb, { secret, baseURL: process.env.BETTER_AUTH_URL ?? 'http://localhost:5173' });
+} else if (db) {
+  console.warn('Sign-in is off: set BETTER_AUTH_SECRET (32+ characters) in .env. See README.');
+}
+
+const app = buildApp({ logger: true, db, climate, auth });
 app.addHook('onClose', async () => {
   await db?.close();
 });

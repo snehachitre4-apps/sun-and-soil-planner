@@ -1,10 +1,10 @@
 import { sql } from 'drizzle-orm';
-import { boolean, char, check, doublePrecision, index, integer, pgTable, smallint, text } from 'drizzle-orm/pg-core';
+import { boolean, char, check, doublePrecision, index, integer, jsonb, pgTable, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import type { GardenSetup } from '@sun-and-soil/domain';
 
 /*
- * Climate reference tables, filled from official files by the loader (checkpoint 8b).
- * Gardens, beds, plantings, seeds and the care log arrive with sign-in in checkpoint 13,
- * because every one of them belongs to a user.
+ * Climate reference tables, filled from official files by the loader (checkpoint 8b),
+ * then the sign-in tables (Better Auth) and each user's gardens (checkpoint 13a).
  */
 
 /** USDA 2023 Plant Hardiness Zone per ZIP code (PRISM, Oregon State University). */
@@ -65,4 +65,93 @@ export const freezeStations = pgTable(
     ),
     index('freeze_stations_lat_idx').on(t.latitude),
   ],
+);
+
+// ---------- sign-in (Better Auth core schema, plural table names) ----------
+
+const created = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
+const updated = () =>
+  timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date());
+
+export const users = pgTable('users', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  email: text('email').notNull().unique(),
+  emailVerified: boolean('email_verified').notNull().default(false),
+  image: text('image'),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: text('id').primaryKey(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    token: text('token').notNull().unique(),
+    createdAt: created(),
+    updatedAt: updated(),
+    ipAddress: text('ip_address'),
+    userAgent: text('user_agent'),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+  },
+  (t) => [index('sessions_user_id_idx').on(t.userId)],
+);
+
+/** One row per way to sign in. Email and password use providerId "credential"; the password is a hash. */
+export const accounts = pgTable(
+  'accounts',
+  {
+    id: text('id').primaryKey(),
+    accountId: text('account_id').notNull(),
+    providerId: text('provider_id').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    accessToken: text('access_token'),
+    refreshToken: text('refresh_token'),
+    idToken: text('id_token'),
+    accessTokenExpiresAt: timestamp('access_token_expires_at', { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp('refresh_token_expires_at', { withTimezone: true }),
+    scope: text('scope'),
+    password: text('password'),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [index('accounts_user_id_idx').on(t.userId)],
+);
+
+export const verifications = pgTable('verifications', {
+  id: text('id').primaryKey(),
+  identifier: text('identifier').notNull(),
+  value: text('value').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+// ---------- gardens ----------
+
+/**
+ * A user's garden: the same answers a guest keeps in the browser, checked by cleanGardenSetup
+ * before it is stored. Kept as one JSON document because it is always read and written whole.
+ */
+export const gardens = pgTable(
+  'gardens',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull().default('My garden'),
+    setup: jsonb('setup').$type<GardenSetup>().notNull(),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [index('gardens_user_id_idx').on(t.userId), check('gardens_name_length', sql`char_length(${t.name}) between 1 and 60`)],
 );
