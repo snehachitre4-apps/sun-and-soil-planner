@@ -8,6 +8,7 @@ import { climateRoutes } from './routes/climate.js';
 import { gardenRoutes } from './routes/gardens.js';
 import { seedRoutes } from './routes/seeds.js';
 import { careLogRoutes } from './routes/care-log.js';
+import { pushRoutes, type PushOptions } from './routes/push.js';
 import { referenceRoutes } from './routes/reference.js';
 
 export interface HealthResponse {
@@ -32,6 +33,8 @@ export function buildApp(
     auth?: Auth;
     /** The database gardens, seeds and the care log are saved in; defaults to db.db. */
     gardenDb?: AnyDb;
+    /** Phone reminders, when VAPID keys and CRON_SECRET are set. */
+    push?: PushOptions;
   } = {},
 ): FastifyInstance {
   const app = Fastify({
@@ -57,6 +60,7 @@ export function buildApp(
   gardenRoutes(app, options.auth ?? null, userDb);
   seedRoutes(app, options.auth ?? null, userDb);
   careLogRoutes(app, options.auth ?? null, userDb);
+  pushRoutes(app, options.auth ?? null, userDb, data, options.push ?? null);
 
   app.get(
     '/api/health',

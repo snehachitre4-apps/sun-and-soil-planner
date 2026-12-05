@@ -14,3 +14,4 @@ export * from './calendar.ts';
 export * from './garden.ts';
 export * from './seeds.ts';
 export * from './care-log.ts';
+export * from './reminders.ts';

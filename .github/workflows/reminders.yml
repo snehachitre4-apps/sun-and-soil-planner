@@ -1,0 +1,28 @@
+# Once a day, ask the live app to send phone reminders for planting jobs that start today.
+# Free: a scheduled GitHub Action replaces a paid cron job, and the call also wakes the sleeping server.
+# Needs two repository settings (Settings → Secrets and variables → Actions):
+#   secret   CRON_SECRET  the same value as CRON_SECRET on Render
+#   variable APP_URL      the live address, for example https://sun-and-soil-planner.onrender.com
+name: Daily reminders
+
+on:
+  schedule:
+    - cron: '0 13 * * *' # 13:00 UTC: 7 or 8 AM in Central time
+  workflow_dispatch: # a "Run workflow" button for testing
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    if: vars.APP_URL != ''
+    steps:
+      - name: Send today's reminders
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          # The free server can take a minute to wake, so allow time and retry a few times.
+          curl --fail-with-body --silent --show-error --max-time 120 \
+            --retry 4 --retry-delay 20 --retry-all-errors \
+            -X POST "$APP_URL/api/push/send-due" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" -d '{}'

@@ -72,3 +72,41 @@ sw.addEventListener('fetch', (event) => {
   }
   // Everything else (personal data, sign-in, climate lookups) goes straight to the network.
 });
+
+// ---------- phone reminders ----------
+
+sw.addEventListener('push', (event) => {
+  const data = (() => {
+    try {
+      return event.data?.json() as { title?: string; body?: string; tag?: string; url?: string };
+    } catch {
+      return null;
+    }
+  })();
+  event.waitUntil(
+    sw.registration.showNotification(data?.title ?? 'Sun & Soil', {
+      body: data?.body ?? 'A planting job starts today.',
+      tag: data?.tag,
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      data: { url: data?.url ?? '/plan' }
+    })
+  );
+});
+
+// Tapping a reminder opens the plan, reusing an open tab when there is one.
+sw.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL((event.notification.data as { url?: string })?.url ?? '/plan', sw.location.origin).href;
+  event.waitUntil(
+    (async () => {
+      for (const client of await sw.clients.matchAll({ type: 'window' })) {
+        if ('focus' in client) {
+          await (client as WindowClient).navigate(url);
+          return (client as WindowClient).focus();
+        }
+      }
+      return sw.clients.openWindow(url);
+    })()
+  );
+});

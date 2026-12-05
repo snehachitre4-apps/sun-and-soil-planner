@@ -26,6 +26,7 @@ export function climateRoutes(app: FastifyInstance, store: ClimateStore): void {
       },
     },
     async (req, reply) => {
+      if (!store.ready) await store.refresh?.();
       if (!store.ready) return reply.code(503).send({ error: 'Climate data is not loaded yet.' });
       const { zip, lat, lon } = req.query;
       const result = zip ? await store.byZip(zip) : await store.byPoint({ lat: lat!, lon: lon! });

@@ -4,7 +4,7 @@
     daysBetween,
     frostDateFor,
     monthDayLabel,
-    singularName,
+    taskTitle,
     thisWeek,
     toIcs,
     upcoming,
@@ -65,23 +65,7 @@
     saving = null;
   }
 
-  const lower = (id: string) => nameOf(id).toLowerCase();
-  /** "pepper seedlings", "pole bean seeds" */
-  const one = (id: string) => singularName(nameOf(id)).toLowerCase();
-  function title(t: PlantingTask): string {
-    switch (t.kind) {
-      case 'start-indoors':
-        return `Start ${one(t.cropId)} seeds indoors`;
-      case 'harden-off':
-        return `Harden off ${one(t.cropId)} seedlings`;
-      case 'plant-out':
-        return t.method === 'slips' ? `Plant ${one(t.cropId)} slips in the bed` : `Plant ${one(t.cropId)} seedlings in the bed`;
-      case 'sow':
-        return t.method === 'seed-potato' ? 'Plant seed potatoes in the bed' : `Sow ${one(t.cropId)} seeds in the bed`;
-      case 'thin':
-        return `Thin ${lower(t.cropId)} to ${t.thinToIn} in apart`;
-    }
-  }
+  const title = (t: PlantingTask) => taskTitle(t, nameOf(t.cropId));
 
   const md = (iso: string) => monthDayLabel(iso.slice(5))!;
   const range = (t: PlantingTask) => (t.from === t.to ? md(t.from) : `${md(t.from)} to ${md(t.to)}`);

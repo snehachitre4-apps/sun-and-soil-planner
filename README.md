@@ -55,6 +55,7 @@ and it fits in one free Render web service. The database is Neon's free Postgres
 - The free server sleeps after about 15 minutes without visitors and takes up to a minute to wake. The
   page then says "Waking up the garden…" instead of looking broken.
 - `.github/workflows/ci.yml` runs `npm run verify` and the build on every pull request.
+- Step-by-step deployment, free-tier limits and fixes for common problems: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Database and Docker
 
@@ -102,6 +103,8 @@ packages/domain   pure, tested garden rules shared by the API and web app
 data/crops.json   crop reference data, every record cited
 render.yaml       the Render service (production)
 .github/workflows/ci.yml   tests on every pull request
+.github/workflows/reminders.yml   daily phone reminders
+docs/DEPLOY.md    how to deploy
 ```
 
 ## Source of truth for crop data
@@ -176,6 +179,15 @@ fed, weeded, pest seen, harvested, or a note. Each entry has a date (never in th
 entries newest first, filters by kind and crop, and adds up the harvest per crop (ounces turned into pounds).
 "Done" on a This week task adds it to the log. One rule (`checkCareEntry`) checks entries in the browser and the
 API. Guests keep the log in the browser; at sign-in it moves into the account.
+
+### Phone reminders
+
+Off until a signed-in person turns them on (Account page), per device, and one tap turns them off. Once a day
+a scheduled GitHub Action calls `POST /api/push/send-due` with a shared secret; for each device the server
+builds that garden's countdown and sends the planting jobs whose window opens that day (`dueReminder` in
+`packages/domain`), at most one notification a day. Notifications use the standard Web Push protocol (VAPID
+keys, the `web-push` library), so no app store or paid service is involved. Devices the push service reports
+as gone are removed. Setup is in [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ### When to plant
 
@@ -276,6 +288,10 @@ looks up crops and calls them.
 | `GET /api/care-log`, `POST /api/care-log` | your care log, newest first; add an entry (signed in only) |
 | `PUT /api/care-log/:id`, `DELETE /api/care-log/:id` | change or remove one of your entries (404 for anyone else's) |
 | `POST /api/care-log/bulk` | add many entries at once, all or none (a guest's log at sign-in) |
+| `GET /api/push/key` | the public key a browser needs to turn on reminders (503 when not set up) |
+| `POST /api/push/subscribe`, `POST /api/push/unsubscribe` | turn reminders on or off for this browser (signed in only) |
+| `POST /api/push/test` | send "Reminders are on" to your devices |
+| `POST /api/push/send-due` | the daily trigger: send today's jobs (needs `Authorization: Bearer CRON_SECRET`) |
 
 Example:
 
@@ -342,6 +358,9 @@ Each decision, the reason, and what was weighed against it. New rows are added a
 | One server for the API and the web pages in production | One origin, so cookies work without CORS; one free service instead of two sharing the free hours | Separate web and API services, or a static site plus an API |
 | Migrations when the server starts | Render's free plan has no release step; Drizzle migrations only add and are safe to run again | Running migrations by hand after each deploy |
 | Offline app shell, but personal data never cached | The plan opens on a phone in the garden with no signal, and nobody's saved data sits in a shared cache | No offline support, or caching every API answer |
+| Daily reminders from a scheduled GitHub Action calling the app | Free, and the call wakes the sleeping server; Render's cron jobs are paid | A paid cron job, or a timer inside a server that sleeps |
+| A reminder only on the day a job's window opens | One clear nudge per job, never a daily nag; the This week list covers the rest | A notification every day a window is open |
+| One server, plain Web Push | Works in every major browser and on installed iPhone apps, with no app store or paid push service | A native app, or a hosted notification service |
 | One branch and pull request per checkpoint | Small, reviewed, tested steps with a written record of what changed and why | Committing straight to main |
 
 ## License

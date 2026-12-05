@@ -1,10 +1,12 @@
 import { buildApp } from './app.js';
 import { createAuth, type AnyDb, type Auth } from './auth.js';
-import { notLoadedClimateStore, postgresClimateStore, type ClimateStore } from './climate-store.js';
+import { notLoadedClimateStore, postgresClimateStore, retryingClimateStore, type ClimateStore } from './climate-store.js';
 import { connect } from './db/client.js';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { fileURLToPath } from 'node:url';
 import { securityHeaders, serveWeb } from './web.js';
+import webpush from 'web-push';
+import type { PushOptions } from './routes/push.js';
 
 // Load the repo-root .env when it exists. Real environment variables win.
 try {
@@ -33,11 +35,9 @@ if (db && process.env.MIGRATE_ON_START === 'true') {
 // database) /api/climate answers 503 and everything else still works.
 let climate: ClimateStore = notLoadedClimateStore;
 if (db) {
-  try {
-    climate = await postgresClimateStore(db.db);
-  } catch (error) {
-    console.warn(`Climate data unavailable: ${(error as Error).message}`);
-  }
+  // Data loaded after the server started is picked up on the next lookup (checked at most once a minute).
+  climate = retryingClimateStore(() => postgresClimateStore(db.db));
+  await climate.refresh!();
   if (!climate.ready) console.warn('Climate tables are empty. Run: npm run db:migrate && npm run db:load-climate');
 }
 
@@ -50,7 +50,24 @@ if (db && secret.length >= 32) {
   console.warn('Sign-in is off: set BETTER_AUTH_SECRET (32+ characters) in .env. See README.');
 }
 
-const app = buildApp({ logger: true, db, climate, auth });
+// Phone reminders need VAPID keys (make them with: npx web-push generate-vapid-keys) and CRON_SECRET
+// for the daily trigger. Without them the app works and the reminder switch says it is not set up.
+let push: PushOptions | undefined;
+const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, CRON_SECRET } = process.env;
+if (auth && VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY && CRON_SECRET && CRON_SECRET.length >= 16) {
+  webpush.setVapidDetails(publicUrl.startsWith('https://') ? publicUrl : 'mailto:reminders@example.invalid', VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+  push = {
+    publicKey: VAPID_PUBLIC_KEY,
+    cronSecret: CRON_SECRET,
+    send: async (target, payload) => {
+      await webpush.sendNotification(target, JSON.stringify(payload), { TTL: 24 * 60 * 60 });
+    },
+  };
+} else if (auth) {
+  console.warn('Phone reminders are off: set VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and CRON_SECRET. See docs/DEPLOY.md.');
+}
+
+const app = buildApp({ logger: true, db, climate, auth, push });
 securityHeaders(app, publicUrl.startsWith('https://'));
 
 // In production the built web app is served from here too (see web.ts). In development Vite serves it.
