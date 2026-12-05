@@ -15,6 +15,13 @@
       "when": 1796428193773,
       "tag": "0001_auth_and_gardens",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796429852583,
+      "tag": "0002_user_seeds",
+      "breakpoints": true
     }
   ]
 }

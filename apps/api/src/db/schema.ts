@@ -155,3 +155,33 @@ export const gardens = pgTable(
   },
   (t) => [index('gardens_user_id_idx').on(t.userId), check('gardens_name_length', sql`char_length(${t.name}) between 1 and 60`)],
 );
+
+// ---------- my seeds ----------
+
+/** Seed packets a user has, and ones they want. Checked by the domain rule checkSeed before every write. */
+export const userSeeds = pgTable(
+  'user_seeds',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** A crop id from our guides, or null when the name matches none. */
+    cropId: text('crop_id'),
+    cropName: text('crop_name').notNull(),
+    variety: text('variety').notNull().default(''),
+    status: text('status').notNull().default('have'),
+    favourite: boolean('favourite').notNull().default(false),
+    packets: smallint('packets'),
+    packetYear: smallint('packet_year'),
+    notes: text('notes').notNull().default(''),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [
+    index('user_seeds_user_id_idx').on(t.userId),
+    check('user_seeds_status', sql`${t.status} in ('have', 'want')`),
+    check('user_seeds_packets', sql`${t.packets} is null or ${t.packets} between 0 and 99`),
+    check('user_seeds_crop_name', sql`char_length(${t.cropName}) between 1 and 60`),
+  ],
+);

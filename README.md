@@ -136,6 +136,17 @@ same `cleanGardenSetup` rule the browser uses, so nothing invalid is stored. At 
 To turn it on locally: run `npm run db:up` and `npm run db:migrate`, then set `BETTER_AUTH_SECRET` in `.env`
 (the command to make one is in `.env.example`). Without a secret the API logs a note and sign-in answers 503.
 
+### My seeds
+
+A list of the seeds you have and the ones you want, with favourites, packet counts, the year the packet was packed
+for, and notes. Typed crop names are matched to the guides ("tomatoes", "beans, pole"); anything else is kept as
+typed. One rule (`checkSeed` in `packages/domain`) checks a seed in the browser, the CSV import and the API.
+
+CSV import reads a `crop` column plus any of `variety, status, favourite, packets, year, notes`, in any order.
+Bad rows are listed by row number and left out; seeds already on the list (same crop and variety) are skipped.
+Export writes the same columns, and a cell starting with `=`, `+`, `-` or `@` gets a leading `'` so a spreadsheet
+does not run it as a formula. Guests keep the list in the browser; at sign-in it moves into the account.
+
 ### When to plant
 
 `data/planting-times.json` gives 31 crops a planting time counted from your average last spring frost (the NOAA
@@ -229,6 +240,9 @@ looks up crops and calls them.
 | `GET /api/companions` | the companion pairs and their sources |
 | `POST /api/beds/check` | capacity, tall-north layout, companion warnings, support tips, and season sun hours when a location is sent |
 | `GET /api/climate?zip=66502` or `?lat=..&lon=..` | zone, nearest NOAA station, its frost dates and distance (503 until `npm run db:load-climate` has run) |
+| `GET /api/seeds`, `POST /api/seeds` | your seeds; add one (signed in only, 401 otherwise) |
+| `PUT /api/seeds/:id`, `DELETE /api/seeds/:id` | change or remove one of your seeds (404 for anyone else's) |
+| `POST /api/seeds/bulk` | add up to 1000 seeds at once, all or none (CSV import, guest list at sign-in) |
 
 Example:
 
@@ -288,6 +302,8 @@ Each decision, the reason, and what was weighed against it. New rows are added a
 | Sign-in optional, guest first | Anyone can try the planner straight away; an account only adds saving across devices | Requiring an account to start |
 | Garden saved as one checked JSON document | It is always read and written whole, and one shared rule (`cleanGardenSetup`) checks it in the browser and the API | A table per bed, planting and helper before anything needs to query them |
 | Better Auth inside the Fastify API, behind the same /api proxy | One origin, so the cookie works with no CORS setup; passwords and sessions handled by a maintained library | Writing password hashing and sessions by hand |
+| Seeds in their own table, not inside the garden JSON | A seed list can reach hundreds of rows and is edited one row at a time; each row is checked and owned by one user | Adding seeds to the saved garden document |
+| CSV for seed import and export | Any spreadsheet opens it, and people often already keep a seed list in one | A custom file format, or typing every seed by hand |
 | One branch and pull request per checkpoint | Small, reviewed, tested steps with a written record of what changed and why | Committing straight to main |
 
 ## License
