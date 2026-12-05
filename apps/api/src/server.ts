@@ -5,6 +5,7 @@ import { connect } from './db/client.js';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { fileURLToPath } from 'node:url';
 import { securityHeaders, serveWeb } from './web.js';
+import { smtpMailer } from './mail.js';
 import webpush from 'web-push';
 import type { PushOptions } from './routes/push.js';
 
@@ -44,8 +45,11 @@ if (db) {
 // Sign-in needs the database and a secret of at least 32 characters. Without them the app still works for guests.
 const secret = process.env.BETTER_AUTH_SECRET ?? '';
 let auth: Auth | undefined;
+// "Forgot password?" needs SMTP (SMTP_HOST, SMTP_USER, SMTP_PASS, MAIL_FROM). See docs/DEPLOY.md.
+const sendEmail = smtpMailer(process.env);
 if (db && secret.length >= 32) {
-  auth = createAuth(db.db as unknown as AnyDb, { secret, baseURL: publicUrl });
+  auth = createAuth(db.db as unknown as AnyDb, { secret, baseURL: publicUrl, sendEmail });
+  if (!sendEmail) console.warn('Forgot password is off: set SMTP_HOST, SMTP_USER, SMTP_PASS and MAIL_FROM.');
 } else if (db) {
   console.warn('Sign-in is off: set BETTER_AUTH_SECRET (32+ characters) in .env. See README.');
 }
@@ -67,13 +71,12 @@ if (auth && VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY && CRON_SECRET && CRON_SECRET.
   console.warn('Phone reminders are off: set VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and CRON_SECRET. See docs/DEPLOY.md.');
 }
 
-const app = buildApp({ logger: true, db, climate, auth, push });
+const app = buildApp({ logger: true, db, climate, auth, push, passwordReset: Boolean(auth && sendEmail) });
 securityHeaders(app, publicUrl.startsWith('https://'));
 
-// In production the built web app is served from here too (see web.ts). In development Vite serves it.
+// `npm start` serves the built web app from here too (see web.ts). In development Vite serves it.
 const webBuild = process.env.WEB_BUILD_DIR ?? fileURLToPath(new URL('../../web/build', import.meta.url));
-process.env.ORIGIN ??= publicUrl;
-if (await serveWeb(app, webBuild)) console.log(`Serving the web app from ${webBuild}`);
+if (await serveWeb(app, webBuild, publicUrl)) console.log(`Serving the web app from ${webBuild}`);
 app.addHook('onClose', async () => {
   await db?.close();
 });

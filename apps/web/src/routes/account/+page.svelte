@@ -1,6 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
-  import { account, signIn, signOut, signUp } from '#lib/account.svelte.ts';
+  import { account, passwordResetAvailable, requestPasswordReset, signIn, signOut, signUp } from '#lib/account.svelte.ts';
+  import PasswordInput from '#lib/components/PasswordInput.svelte';
   import { reminderState, turnOffReminders, turnOnReminders, type ReminderState } from '#lib/push.ts';
 
   // Phone reminders: checked once signed in. Off until the person turns them on.
@@ -29,7 +30,18 @@
     'not-set-up': 'Reminders are not set up on this server yet.'
   };
 
-  let mode = $state<'sign-in' | 'sign-up'>('sign-in');
+  let mode = $state<'sign-in' | 'sign-up' | 'forgot'>('sign-in');
+  // "Forgot password?" shows only when the server can send email.
+  let canReset = $state(false);
+  let resetSent = $state(false);
+  $effect(() => {
+    passwordResetAvailable().then((ok) => (canReset = ok));
+  });
+  function switchTo(next: typeof mode) {
+    mode = next;
+    error = null;
+    resetSent = false;
+  }
   let email = $state('');
   let password = $state('');
   let name = $state('');
@@ -39,6 +51,17 @@
   async function submit(event: SubmitEvent) {
     event.preventDefault();
     error = null;
+    if (mode === 'forgot') {
+      if (!email.includes('@')) {
+        error = 'Enter the email you signed up with.';
+        return;
+      }
+      busy = true;
+      error = await requestPasswordReset(email.trim());
+      busy = false;
+      resetSent = !error;
+      return;
+    }
     if (password.length < 8) {
       error = 'Use a password of at least 8 characters.';
       return;
@@ -57,7 +80,7 @@
 <main>
   <div class="layout">
     <section class="intro">
-      <h1>{account.user ? 'Your account' : mode === 'sign-in' ? 'Sign in' : 'Create an account'}</h1>
+      <h1>{account.user ? 'Your account' : mode === 'sign-in' ? 'Sign in' : mode === 'forgot' ? 'Reset your password' : 'Create an account'}</h1>
       <p class="lead">
         You don't need an account to plan a bed. Sign in to keep your garden on every device you use.
       </p>
@@ -95,31 +118,41 @@
           {/if}
         </div>
       {:else}
-        <form onsubmit={submit} novalidate>
-          {#if mode === 'sign-up'}
+        {#if resetSent}
+          <p role="status">If that email has an account, a reset link is on its way. It works for 1 hour. Check your spam folder too.</p>
+        {:else}
+          <form onsubmit={submit} novalidate>
+            {#if mode === 'forgot'}
+              <p class="muted">Enter your email and we'll send you a link to choose a new password.</p>
+            {/if}
+            {#if mode === 'sign-up'}
+              <label class="row">
+                <span>Your name <span class="muted">(optional)</span></span>
+                <input type="text" autocomplete="name" maxlength="60" bind:value={name} />
+              </label>
+            {/if}
             <label class="row">
-              <span>Your name <span class="muted">(optional)</span></span>
-              <input type="text" autocomplete="name" maxlength="60" bind:value={name} />
+              <span>Email</span>
+              <input type="email" autocomplete="email" required bind:value={email} />
             </label>
-          {/if}
-          <label class="row">
-            <span>Email</span>
-            <input type="email" autocomplete="email" required bind:value={email} />
-          </label>
-          <label class="row">
-            <span>Password <span class="muted">(8 or more characters)</span></span>
-            <input type="password" autocomplete={mode === 'sign-in' ? 'current-password' : 'new-password'} minlength="8" required bind:value={password} />
-          </label>
-          {#if error}<p class="error" role="alert">{error}</p>{/if}
-          <button type="submit" class="btn-primary" disabled={busy}>
-            {busy ? 'One moment…' : mode === 'sign-in' ? 'Sign in' : 'Create account'}
-          </button>
-        </form>
+            {#if mode !== 'forgot'}
+              <div class="row">
+                <label for="password">Password <span class="muted">(8 or more characters)</span></label>
+                <PasswordInput id="password" autocomplete={mode === 'sign-in' ? 'current-password' : 'new-password'} bind:value={password} />
+              </div>
+            {/if}
+            {#if error}<p class="error" role="alert">{error}</p>{/if}
+            <button type="submit" class="btn-primary" disabled={busy}>
+              {busy ? 'One moment…' : mode === 'sign-in' ? 'Sign in' : mode === 'forgot' ? 'Email me a link' : 'Create account'}
+            </button>
+          </form>
+        {/if}
         <p class="switch">
           {#if mode === 'sign-in'}
-            New here? <button type="button" class="link" onclick={() => ((mode = 'sign-up'), (error = null))}>Create an account</button>
+            {#if canReset}<button type="button" class="link" onclick={() => switchTo('forgot')}>Forgot password?</button><br />{/if}
+            New here? <button type="button" class="link" onclick={() => switchTo('sign-up')}>Create an account</button>
           {:else}
-            Have an account? <button type="button" class="link" onclick={() => ((mode = 'sign-in'), (error = null))}>Sign in</button>
+            {mode === 'forgot' ? 'Remembered it?' : 'Have an account?'} <button type="button" class="link" onclick={() => switchTo('sign-in')}>Sign in</button>
           {/if}
         </p>
         <p class="muted small">Your garden on this device is kept and added to your account.</p>
@@ -184,6 +217,7 @@
   }
   .switch {
     margin: 16px 0 0;
+    line-height: 2;
   }
   .switch .link {
     background: none;

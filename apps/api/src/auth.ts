@@ -4,6 +4,7 @@ import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import * as schema from './db/schema.js';
+import { resetPasswordEmail, type SendEmail } from './mail.js';
 
 /** Any Drizzle Postgres database with our schema: node-postgres in the app, PGlite in tests. */
 export type AnyDb = PgDatabase<PgQueryResultHKT, typeof schema>;
@@ -15,6 +16,8 @@ export interface AuthOptions {
   baseURL: string;
   /** Limit sign-in attempts (on unless turned off). */
   rateLimit?: boolean;
+  /** Sends email; turns on "Forgot password?". */
+  sendEmail?: SendEmail | null;
 }
 
 /**
@@ -28,14 +31,34 @@ export function createAuth(db: AnyDb, options: AuthOptions) {
     basePath: '/api/auth',
     trustedOrigins: [options.baseURL],
     database: drizzleAdapter(db, { provider: 'pg', usePlural: true, schema }),
-    emailAndPassword: { enabled: true, minPasswordLength: 8, maxPasswordLength: 128 },
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: 8,
+      maxPasswordLength: 128,
+      // Forgot password: a one-hour link by email. A reset signs the account out everywhere.
+      ...(options.sendEmail
+        ? {
+            resetPasswordTokenExpiresIn: 60 * 60,
+            revokeSessionsOnPasswordReset: true,
+            sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
+              await options.sendEmail!(resetPasswordEmail(user.email, url));
+            },
+          }
+        : {}),
+    },
     // Slow down password guessing: 5 tries a minute per address on sign-in and sign-up, 100 for the rest.
     // The address comes from X-Forwarded-For, which Render sets; local requests without it are not limited.
     rateLimit: {
       enabled: options.rateLimit ?? true,
       window: 60,
       max: 100,
-      customRules: { '/sign-in/email': { window: 60, max: 5 }, '/sign-up/email': { window: 60, max: 5 } },
+      customRules: {
+        '/sign-in/email': { window: 60, max: 5 },
+        '/sign-up/email': { window: 60, max: 5 },
+        // Each request sends an email, so keep it low.
+        '/request-password-reset': { window: 60, max: 3 },
+        '/reset-password': { window: 60, max: 5 },
+      },
     },
     telemetry: { enabled: false },
   });
@@ -54,7 +77,10 @@ export async function currentUser(auth: Auth, request: FastifyRequest): Promise<
  * turn the Fastify request into a web Request, then copy the Response back.
  * Without sign-in configured (no database or no secret), these routes answer 503.
  */
-export function authRoutes(app: FastifyInstance, auth: Auth | null): void {
+export function authRoutes(app: FastifyInstance, auth: Auth | null, features: { passwordReset: boolean } = { passwordReset: false }): void {
+  // What the sign-in screen can offer on this server.
+  app.get('/api/account/features', async () => ({ signIn: auth !== null, passwordReset: auth !== null && features.passwordReset }));
+
   app.route({
     method: ['GET', 'POST'],
     url: '/api/auth/*',
