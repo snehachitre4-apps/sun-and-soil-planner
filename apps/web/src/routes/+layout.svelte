@@ -18,6 +18,7 @@
       <nav aria-label="Main">
         <a href="/plan" aria-current={page.url.pathname === '/plan' ? 'page' : undefined}>Plan</a>
         <a href="/seeds" aria-current={page.url.pathname === '/seeds' ? 'page' : undefined}>My seeds</a>
+        <a href="/log" aria-current={page.url.pathname === '/log' ? 'page' : undefined}>Log</a>
         {#if account.checked}
           <a href="/account" aria-current={page.url.pathname === '/account' ? 'page' : undefined}>{account.user ? 'Account' : 'Sign in'}</a>
         {/if}

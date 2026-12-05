@@ -8,11 +8,16 @@
     thisWeek,
     toIcs,
     upcoming,
+    addDays,
+    everydayName,
+    TASK_TO_CARE,
     type CountdownCrop,
     type PlantingTask,
     type PlantingTimeFile,
     type TimingNote
   } from '@sun-and-soil/domain';
+  import { account } from '#lib/account.svelte.ts';
+  import { addEntry, careLog, loadCareLog } from '#lib/care-log.svelte.ts';
 
   /**
    * "When to plant": dated tasks counted from the user's average last spring frost,
@@ -39,6 +44,26 @@
   const now = $derived(countdown ? thisWeek(countdown.tasks, today) : []);
   const passed = $derived(countdown ? countdown.tasks.filter((t) => t.to < today) : []);
   const later = $derived(countdown ? upcoming(countdown.tasks, today).filter((t) => !now.includes(t)) : []);
+
+  // "Done" on a This week task adds it to the care log. A task counts as done when the log has
+  // the same step for that crop from two weeks before its window opens.
+  $effect(() => {
+    if (account.checked && !careLog.loaded) loadCareLog();
+  });
+  const done = (t: PlantingTask) =>
+    careLog.list.some((e) => e.kind === TASK_TO_CARE[t.kind] && e.cropId === t.cropId && e.date >= addDays(t.from, -14) && e.date <= today);
+  let saving = $state<string | null>(null);
+  let logError = $state<string | null>(null);
+  async function markDone(t: PlantingTask) {
+    saving = t.cropId + t.kind;
+    logError = null;
+    try {
+      await addEntry({ date: today, kind: TASK_TO_CARE[t.kind], cropId: t.cropId, cropName: everydayName(nameOf(t.cropId)), amount: null, unit: null, note: '' });
+    } catch (e) {
+      logError = (e as Error).message;
+    }
+    saving = null;
+  }
 
   const lower = (id: string) => nameOf(id).toLowerCase();
   /** "pepper seedlings", "pole bean seeds" */
@@ -110,12 +135,21 @@
     {#if now.length}
       <ul class="tasks">
         {#each now as t (t.cropId + t.kind)}
-          <li><strong>{title(t)}</strong> <span class="when">{range(t)}</span></li>
+          <li class="now">
+            <span><strong>{title(t)}</strong> <span class="when">{range(t)}</span></span>
+            {#if done(t)}
+              <a class="logged" href="/log">Logged ✓</a>
+            {:else}
+              <button type="button" class="done" disabled={saving === t.cropId + t.kind} onclick={() => markDone(t)}>Done</button>
+            {/if}
+          </li>
         {/each}
       </ul>
     {:else}
       <p class="muted">Nothing to do this week.{later[0] ? ` Next: ${title(later[0]).toLowerCase()}, from ${md(later[0].from)}.` : ''}</p>
     {/if}
+
+    {#if logError}<p class="error" role="alert">{logError}</p>{/if}
 
     {#if later.length}
       <h3>Coming up</h3>
@@ -199,5 +233,30 @@
     .btn-primary {
       width: auto;
     }
+  }
+  .tasks li.now {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .done {
+    flex: none;
+    min-height: 40px;
+    min-width: 72px;
+    padding: 0 14px;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--accent);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .logged {
+    flex: none;
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 15px;
   }
 </style>

@@ -147,6 +147,15 @@ Bad rows are listed by row number and left out; seeds already on the list (same 
 Export writes the same columns, and a cell starting with `=`, `+`, `-` or `@` gets a leading `'` so a spreadsheet
 does not run it as a formula. Guests keep the list in the browser; at sign-in it moves into the account.
 
+### Care log
+
+A season record of what was done and when: started indoors, sowed, hardened off, planted out, thinned, watered,
+fed, weeded, pest seen, harvested, or a note. Each entry has a date (never in the future), an optional crop
+(empty means the whole garden) and a note; harvests can have an amount in lb, oz or a count. The Log page lists
+entries newest first, filters by kind and crop, and adds up the harvest per crop (ounces turned into pounds).
+"Done" on a This week task adds it to the log. One rule (`checkCareEntry`) checks entries in the browser and the
+API. Guests keep the log in the browser; at sign-in it moves into the account.
+
 ### When to plant
 
 `data/planting-times.json` gives 31 crops a planting time counted from your average last spring frost (the NOAA
@@ -243,6 +252,9 @@ looks up crops and calls them.
 | `GET /api/seeds`, `POST /api/seeds` | your seeds; add one (signed in only, 401 otherwise) |
 | `PUT /api/seeds/:id`, `DELETE /api/seeds/:id` | change or remove one of your seeds (404 for anyone else's) |
 | `POST /api/seeds/bulk` | add up to 1000 seeds at once, all or none (CSV import, guest list at sign-in) |
+| `GET /api/care-log`, `POST /api/care-log` | your care log, newest first; add an entry (signed in only) |
+| `PUT /api/care-log/:id`, `DELETE /api/care-log/:id` | change or remove one of your entries (404 for anyone else's) |
+| `POST /api/care-log/bulk` | add many entries at once, all or none (a guest's log at sign-in) |
 
 Example:
 
@@ -304,6 +316,8 @@ Each decision, the reason, and what was weighed against it. New rows are added a
 | Better Auth inside the Fastify API, behind the same /api proxy | One origin, so the cookie works with no CORS setup; passwords and sessions handled by a maintained library | Writing password hashing and sessions by hand |
 | Seeds in their own table, not inside the garden JSON | A seed list can reach hundreds of rows and is edited one row at a time; each row is checked and owned by one user | Adding seeds to the saved garden document |
 | CSV for seed import and export | Any spreadsheet opens it, and people often already keep a seed list in one | A custom file format, or typing every seed by hand |
+| Care log entries by day, with harvests as lb, oz or a count | Gardeners think in days and in "how much did I pick"; a count fits crops like cucumbers that are rarely weighed | Timestamps, or weight only |
+| "Done" on This week tasks writes to the log | Logging is one tap at the moment the task is done, so beginners actually keep a record | A separate checklist that is not saved |
 | One branch and pull request per checkpoint | Small, reviewed, tested steps with a written record of what changed and why | Committing straight to main |
 
 ## License
