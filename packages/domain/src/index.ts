@@ -11,3 +11,4 @@ export * from './picker.ts';
 export * from './placement.ts';
 export * from './companion-plants.ts';
 export * from './calendar.ts';
+export * from './garden.ts';

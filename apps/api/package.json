@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@sun-and-soil/domain": "*",
+    "better-auth": "^1.7.26",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.8",
     "pg": "^8.23.1"

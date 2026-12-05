@@ -1,93 +1,56 @@
-import { BED_MAX_IN, BED_MIN_IN, HEIGHT_CLASSES, isZip, type BedSetup, type ClimateResult, type CustomCrop } from '@sun-and-soil/domain';
+import { cleanGardenSetup, type GardenSetup } from '@sun-and-soil/domain';
+
+export type { SavedHelper, SavedPlanting } from '@sun-and-soil/domain';
 
 /**
  * Setup answers saved on this device, so a guest never types them twice.
- * Signed-in users will save the same answers with their garden (checkpoint 13).
+ * Signed-in users also keep them on the server (lib/sync.ts).
  */
-export interface SavedSetup {
-  zip?: string;
-  climate?: ClimateResult;
-  bed?: BedSetup;
-  /** What the user wants to grow in this bed. */
-  plantings?: SavedPlanting[];
-  /** Crops the user added with their own spacing ("your numbers"). */
-  customCrops?: CustomCrop[];
-  /** Herbs and flowers added to the bed from the plan screen. */
-  helpers?: SavedHelper[];
-}
-
-export interface SavedHelper {
-  plantId: string;
-  quantity: number;
-  /** The user's own spacing, only for plants no guide gives a spacing for. */
-  spacingIn?: number;
-}
-
-export interface SavedPlanting {
-  cropId: string;
-  quantity: number;
-  trellised: boolean;
-}
+export type SavedSetup = GardenSetup;
 
 const KEY = 'sun-and-soil:setup:v1';
+/** When this device last changed its answers, to tell which copy is newer at sign-in. */
+const SAVED_AT_KEY = 'sun-and-soil:setup:saved-at';
 
-const side = (n: unknown) => typeof n === 'number' && n >= BED_MIN_IN && n <= BED_MAX_IN;
+const listeners = new Set<(setup: SavedSetup) => void>();
 
 /** Reads what was saved, dropping anything that does not look right (an old version, a hand edit). */
 export function loadSetup(): SavedSetup {
-  let raw: unknown;
   try {
-    raw = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+    return cleanGardenSetup(JSON.parse(localStorage.getItem(KEY) ?? '{}'));
   } catch {
     return {};
   }
-  if (typeof raw !== 'object' || raw === null) return {};
-  const r = raw as Record<string, unknown>;
-  const out: SavedSetup = {};
-  if (typeof r.zip === 'string' && isZip(r.zip)) out.zip = r.zip;
-  const c = r.climate as ClimateResult | undefined;
-  if (out.zip && c && c.zip === out.zip && typeof c.station?.name === 'string') out.climate = c;
-  const b = r.bed as BedSetup | undefined;
-  if (b && side(b.lengthIn) && side(b.widthIn) && b.lengthIn >= b.widthIn && (b.orientation === 'east-west' || b.orientation === 'north-south'))
-    out.bed = {
-      lengthIn: b.lengthIn,
-      widthIn: b.widthIn,
-      orientation: b.orientation,
-      ...(Number.isInteger(b.headingDeg) && b.headingDeg! >= 0 && b.headingDeg! < 360 ? { headingDeg: b.headingDeg } : {})
-    };
-  if (Array.isArray(r.customCrops))
-    out.customCrops = (r.customCrops as CustomCrop[]).filter(
-      (c) =>
-        c?.custom === true &&
-        typeof c.id === 'string' &&
-        c.id.startsWith('custom-') &&
-        typeof c.name === 'string' &&
-        typeof c.spacingInRowIn?.min === 'number' &&
-        c.spacingInRowIn.min >= 1 &&
-        c.spacingInRowIn.min <= 120 &&
-        HEIGHT_CLASSES.includes(c.height?.class)
-    );
-  if (Array.isArray(r.plantings))
-    out.plantings = (r.plantings as SavedPlanting[]).filter(
-      (p) => typeof p?.cropId === 'string' && Number.isInteger(p.quantity) && p.quantity >= 1 && p.quantity <= 500 && typeof p.trellised === 'boolean'
-    );
-  if (Array.isArray(r.helpers))
-    out.helpers = (r.helpers as SavedHelper[]).filter(
-      (h) =>
-        typeof h?.plantId === 'string' &&
-        Number.isInteger(h.quantity) &&
-        h.quantity >= 1 &&
-        h.quantity <= 100 &&
-        (h.spacingIn === undefined || (typeof h.spacingIn === 'number' && h.spacingIn >= 1 && h.spacingIn <= 60))
-    );
-  return out;
+}
+
+/** When this device's copy was last changed, or null if never. */
+export function setupSavedAt(): string | null {
+  try {
+    return localStorage.getItem(SAVED_AT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Replaces this device's copy, for example with the one from the user's account. */
+export function replaceSetup(setup: SavedSetup, savedAt: string): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(cleanGardenSetup(setup)));
+    localStorage.setItem(SAVED_AT_KEY, savedAt);
+  } catch {
+    // Storage blocked (private window): the app still works for this visit.
+  }
 }
 
 /** Merges new answers into what is saved. Storage can be blocked (private windows); the app still works. */
 export function saveSetup(patch: SavedSetup): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify({ ...loadSetup(), ...patch }));
-  } catch {
-    // Not saved: the user just types it again next time.
-  }
+  const next = { ...loadSetup(), ...patch };
+  replaceSetup(next, new Date().toISOString());
+  for (const fn of listeners) fn(next);
+}
+
+/** Called after every saveSetup; the sync module uses it to send changes to the server. */
+export function onSetupSaved(fn: (setup: SavedSetup) => void): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
 }

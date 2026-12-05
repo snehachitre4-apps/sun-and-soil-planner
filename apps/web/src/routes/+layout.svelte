@@ -2,15 +2,21 @@
   import '@fontsource-variable/source-serif-4';
   import '@fontsource-variable/source-sans-3';
   import '#lib/theme.css';
+  import { onMount } from 'svelte';
   import SproutLogo from '#lib/components/SproutLogo.svelte';
+  import { account, checkSession } from '#lib/account.svelte.ts';
 
   let { children } = $props();
+  onMount(checkSession);
 </script>
 
 <div class="app">
   <header>
     <div class="bar">
-      <span class="brand"><span class="mark"><SproutLogo /></span>Sun &amp; Soil</span>
+      <a class="brand" href="/"><span class="mark"><SproutLogo /></span>Sun &amp; Soil</a>
+      {#if account.checked}
+        <a class="who" href="/account">{account.user ? 'Account' : 'Sign in'}</a>
+      {/if}
     </div>
   </header>
   {@render children()}
@@ -41,6 +47,18 @@
     font-family: var(--font-heading);
     font-size: 20px;
     font-weight: 700;
+  }
+  .brand {
+    color: inherit;
+    text-decoration: none;
+  }
+  .who {
+    min-height: var(--tap);
+    display: flex;
+    align-items: center;
+    padding: 0 4px;
+    color: var(--accent);
+    font-weight: 600;
   }
   .mark {
     display: flex;

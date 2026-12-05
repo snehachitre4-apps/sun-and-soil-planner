@@ -1,9 +1,11 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import { notLoadedClimateStore, type ClimateStore } from './climate-store.js';
+import { authRoutes, type AnyDb, type Auth } from './auth.js';
 import type { DbConnection } from './db/client.js';
 import { loadReferenceData, type ReferenceData } from './reference-data.js';
 import { bedCheckRoutes } from './routes/bed-check.js';
 import { climateRoutes } from './routes/climate.js';
+import { gardenRoutes } from './routes/gardens.js';
 import { referenceRoutes } from './routes/reference.js';
 
 export interface HealthResponse {
@@ -19,7 +21,16 @@ export interface HealthResponse {
  * with app.inject() and no open port.
  */
 export function buildApp(
-  options: { logger?: boolean; climate?: ClimateStore; data?: ReferenceData; db?: DbConnection } = {},
+  options: {
+    logger?: boolean;
+    climate?: ClimateStore;
+    data?: ReferenceData;
+    db?: DbConnection;
+    /** Sign-in, when the database and BETTER_AUTH_SECRET are set. Tests pass one built on PGlite. */
+    auth?: Auth;
+    /** The database gardens are saved in; defaults to db.db. */
+    gardenDb?: AnyDb;
+  } = {},
 ): FastifyInstance {
   const app = Fastify({
     logger: options.logger ?? false,
@@ -39,6 +50,8 @@ export function buildApp(
   referenceRoutes(app, data);
   bedCheckRoutes(app, data);
   climateRoutes(app, options.climate ?? notLoadedClimateStore);
+  authRoutes(app, options.auth ?? null);
+  gardenRoutes(app, options.auth ?? null, options.gardenDb ?? (options.db?.db as AnyDb | undefined) ?? null);
 
   app.get(
     '/api/health',

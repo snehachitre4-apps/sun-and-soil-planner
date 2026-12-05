@@ -125,6 +125,17 @@ Any of them can be added to the bed from the plan screen. A herb or flower goes 
 it is cited for (basil beside tomatoes, nasturtium beside squash), or at the south end when it only helps the garden in
 general, and the fit meter counts its space. Plants with no cited spacing ask for the user's own spacing ("your numbers").
 
+### Optional sign-in
+
+Guests can use everything, and their garden stays in the browser. Signing in (email and password, with
+[Better Auth](https://better-auth.com)) also saves the garden to Postgres, so it shows up on any device.
+Passwords are hashed by Better Auth and the session is an HTTP-only cookie. The API checks a saved garden with the
+same `cleanGardenSetup` rule the browser uses, so nothing invalid is stored. At sign-in the newer copy wins
+(this browser or the account), and after that every change is saved to the account a moment later.
+
+To turn it on locally: run `npm run db:up` and `npm run db:migrate`, then set `BETTER_AUTH_SECRET` in `.env`
+(the command to make one is in `.env.example`). Without a secret the API logs a note and sign-in answers 503.
+
 ### When to plant
 
 `data/planting-times.json` gives 31 crops a planting time counted from your average last spring frost (the NOAA
@@ -274,6 +285,9 @@ Each decision, the reason, and what was weighed against it. New rows are added a
 | Calendar file (.ics) download instead of reminders from a server | Works with any calendar app, needs no sign-in or server; push reminders come later as an opt-in | Email reminders, or a calendar account sign-in |
 | Planting windows as date ranges, not single days | Guides give ranges ("1-2 weeks after last frost"); a single day would claim more precision than the source | One "plant on" date per crop |
 | Source links kept in the data and README, not on every line of the plan screen | A calm screen for beginners; every fact is still cited and tested | A source link after each tip |
+| Sign-in optional, guest first | Anyone can try the planner straight away; an account only adds saving across devices | Requiring an account to start |
+| Garden saved as one checked JSON document | It is always read and written whole, and one shared rule (`cleanGardenSetup`) checks it in the browser and the API | A table per bed, planting and helper before anything needs to query them |
+| Better Auth inside the Fastify API, behind the same /api proxy | One origin, so the cookie works with no CORS setup; passwords and sessions handled by a maintained library | Writing password hashing and sessions by hand |
 | One branch and pull request per checkpoint | Small, reviewed, tested steps with a written record of what changed and why | Committing straight to main |
 
 ## License
