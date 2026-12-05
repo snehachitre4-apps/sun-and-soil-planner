@@ -1,0 +1,26 @@
+# Render Blueprint: one free web service runs the API and serves the web app (see apps/api/src/web.ts).
+# The database is Neon (free Postgres); paste its connection string as DATABASE_URL when Render asks.
+services:
+  - type: web
+    name: sun-and-soil-planner
+    runtime: node
+    plan: free
+    # Dev tools (tsx, Vite) are needed to build and start, so install them even with NODE_ENV=production.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Free services have no release step, so the server applies database migrations when it starts.
+      - key: MIGRATE_ON_START
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      # The live address, for example https://sun-and-soil-planner.onrender.com
+      - key: BETTER_AUTH_URL
+        sync: false
+      - key: BETTER_AUTH_SECRET
+        generateValue: true

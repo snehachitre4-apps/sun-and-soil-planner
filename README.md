@@ -35,7 +35,26 @@ npm test                # unit and route tests
 npm run check           # type checks for every workspace
 npm run db:down         # stops the database; your data stays in the Docker volume
 npm run db:load-climate -- --refresh   # download the climate files again (new editions come about once a decade)
+npm run build           # builds the web app for production
+npm start               # one server: the API plus the built web app on API_PORT (or PORT)
 ```
+
+## Production
+
+In production one Node server does everything: Fastify answers `/api/*` and hands every other page to the
+built SvelteKit app (`apps/web/build/handler.js`). One origin means the sign-in cookie needs no CORS setup,
+and it fits in one free Render web service. The database is Neon's free Postgres.
+
+- `render.yaml` describes the service. Render runs `npm ci --include=dev && npm run build`, then `npm start`,
+  and checks `/api/health`. With `MIGRATE_ON_START=true` the server applies migrations as it starts.
+- Every response gets safe browser headers (no sniffing, no framing, HSTS on HTTPS), and pages get a
+  Content-Security-Policy from SvelteKit that allows only this site's own scripts.
+- Sign-in and sign-up allow 5 tries a minute per address (Better Auth's rate limit).
+- The app is installable on phones (web manifest and icons). A service worker keeps app files, pages and the
+  cited reference data, so the plan opens offline; gardens, seeds, the log and sign-in are never cached.
+- The free server sleeps after about 15 minutes without visitors and takes up to a minute to wake. The
+  page then says "Waking up the garden…" instead of looking broken.
+- `.github/workflows/ci.yml` runs `npm run verify` and the build on every pull request.
 
 ## Database and Docker
 
@@ -81,6 +100,8 @@ apps/web    SvelteKit app; in dev, /api requests are proxied to the API
             src/routes/grow/+page.svelte is step 3 (pick crops, live fit meter)
 packages/domain   pure, tested garden rules shared by the API and web app
 data/crops.json   crop reference data, every record cited
+render.yaml       the Render service (production)
+.github/workflows/ci.yml   tests on every pull request
 ```
 
 ## Source of truth for crop data
@@ -318,6 +339,9 @@ Each decision, the reason, and what was weighed against it. New rows are added a
 | CSV for seed import and export | Any spreadsheet opens it, and people often already keep a seed list in one | A custom file format, or typing every seed by hand |
 | Care log entries by day, with harvests as lb, oz or a count | Gardeners think in days and in "how much did I pick"; a count fits crops like cucumbers that are rarely weighed | Timestamps, or weight only |
 | "Done" on This week tasks writes to the log | Logging is one tap at the moment the task is done, so beginners actually keep a record | A separate checklist that is not saved |
+| One server for the API and the web pages in production | One origin, so cookies work without CORS; one free service instead of two sharing the free hours | Separate web and API services, or a static site plus an API |
+| Migrations when the server starts | Render's free plan has no release step; Drizzle migrations only add and are safe to run again | Running migrations by hand after each deploy |
+| Offline app shell, but personal data never cached | The plan opens on a phone in the garden with no signal, and nobody's saved data sits in a shared cache | No offline support, or caching every API answer |
 | One branch and pull request per checkpoint | Small, reviewed, tested steps with a written record of what changed and why | Committing straight to main |
 
 ## License

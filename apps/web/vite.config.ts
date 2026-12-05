@@ -15,7 +15,26 @@ export default defineConfig(({ mode }) => {
           runes: ({ filename }) =>
             filename.split(/[/\\]/).includes('node_modules') ? undefined : true
         },
-        adapter: adapter()
+        adapter: adapter(),
+        // SvelteKit adds hashes or nonces for its own inline scripts, so no script needs 'unsafe-inline'.
+        // Styles allow inline because Svelte sets style attributes (bed drawing sizes, colours).
+        csp: {
+          mode: 'auto',
+          directives: {
+            'default-src': ['self'],
+            'script-src': ['self'],
+            'style-src': ['self', 'unsafe-inline'],
+            'img-src': ['self', 'data:', 'blob:'],
+            'font-src': ['self'],
+            'connect-src': ['self'],
+            'manifest-src': ['self'],
+            'worker-src': ['self'],
+            'object-src': ['none'],
+            'base-uri': ['self'],
+            'form-action': ['self'],
+            'frame-ancestors': ['none']
+          }
+        }
       })
     ],
     server: {
