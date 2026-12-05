@@ -79,10 +79,11 @@ describe('sign-in and saved gardens', () => {
     });
     expect(put.statusCode).toBe(200);
     const got = await app.inject({ url: '/api/gardens/mine', headers: { cookie: ana } });
-    expect(got.json().setup).toEqual({ bed: garden.bed, plantings: garden.plantings });
+    expect(got.json().setup).toMatchObject({ bed: garden.bed, plantings: garden.plantings, activeBedId: 'bed-1' });
+    expect(got.json().setup.zip).toBeUndefined();
 
     await app.inject({ method: 'PUT', url: '/api/gardens/mine', headers: { cookie: ana }, payload: { setup: garden } });
-    expect((await app.inject({ url: '/api/gardens/mine', headers: { cookie: ana } })).json().setup).toEqual(garden);
+    expect((await app.inject({ url: '/api/gardens/mine', headers: { cookie: ana } })).json().setup).toMatchObject(garden);
     expect(await db.select().from(schema.gardens)).toHaveLength(1);
   });
 
@@ -100,7 +101,7 @@ describe('sign-in and saved gardens', () => {
     });
     expect(res.statusCode).toBe(200);
     const again = cookieFrom(res);
-    expect((await app.inject({ url: '/api/gardens/mine', headers: { cookie: again } })).json().setup).toEqual(garden);
+    expect((await app.inject({ url: '/api/gardens/mine', headers: { cookie: again } })).json().setup).toMatchObject(garden);
   });
 
   it('rejects a body that is not a garden', async () => {

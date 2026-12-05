@@ -3,6 +3,7 @@
   import { page } from '$app/state';
   import { replaceState } from '$app/navigation';
   import {
+    allPlantings,
     bedSizeLabel,
     buildCountdown,
     frostDateFor,
@@ -16,6 +17,7 @@
     suggestHelpers,
     underplantTips,
     type BedSetup,
+    type GardenSetup,
     type CompanionFile,
     type CompanionPlantFile,
     type Crop,
@@ -29,6 +31,7 @@
   import FitMeter from '#lib/components/FitMeter.svelte';
   import SproutLoader from '#lib/components/SproutLoader.svelte';
   import StepNav from '#lib/components/StepNav.svelte';
+  import BedPicker from '#lib/components/BedPicker.svelte';
   import MonthCalendar from '#lib/components/MonthCalendar.svelte';
   import PreparingPlan from '#lib/components/PreparingPlan.svelte';
   import { downloadPlantingCalendar } from '#lib/plan-calendar.ts';
@@ -39,6 +42,7 @@
 
   type AnyCrop = Crop | CustomCrop;
 
+  let setup = $state<GardenSetup>({});
   let bed = $state<BedSetup | null>(null);
   let saved = $state<SavedPlanting[]>([]);
   let custom = $state<CustomCrop[]>([]);
@@ -56,6 +60,7 @@
 
   function readSetup() {
     const s = loadSetup();
+    setup = s;
     bed = s.bed ?? null;
     saved = s.plantings ?? [];
     custom = s.customCrops ?? [];
@@ -151,11 +156,20 @@
   const bandTitle = (i: number, n: number) =>
     n === 1 ? 'Whole bed' : i === 0 ? `North ${sideWord}` : i === n - 1 ? `South ${sideWord}` : 'Middle';
 
+  /** Every crop in every bed, once: the calendar is shared, since all beds have the same frost date. */
+  const gardenCrops = $derived(
+    [...new Set(allPlantings(setup).map((p) => p.cropId))].flatMap((id) => {
+      const c = byId.get(id);
+      return c ? [{ id: c.id, spacingInRowIn: c.spacingInRowIn }] : [];
+    })
+  );
+  const bedNames = $derived((setup.beds ?? []).map((b) => b.name));
+  const activeName = $derived(setup.beds?.find((b) => b.id === setup.activeBedId)?.name ?? null);
   const countdown = $derived(
     times && climate?.station.lastSpring32F
       ? buildCountdown(
           frostDateFor(climate.station.lastSpring32F, today),
-          plantings.map((p) => ({ id: p.crop.id, spacingInRowIn: p.crop.spacingInRowIn })),
+          gardenCrops,
           times
         )
       : null
@@ -203,18 +217,19 @@
     <p class="error" role="alert">{problem}</p>
   {:else if !bed || saved.length === 0}
     <h1>Your plan</h1>
-    <p class="lead">Tell us your bed size and what you want to grow first.</p>
-    <a class="btn-primary" href={bed ? '/grow' : '/'}>{bed ? 'Pick crops' : 'Start setup'}</a>
+    {#if (setup.beds?.length ?? 0) > 1}<BedPicker {setup} onchange={readSetup} />{/if}
+    <p class="lead">{activeName && (setup.beds?.length ?? 0) > 1 ? `${activeName} needs` : 'Tell us'} {bed ? 'what you want to grow' : 'its size and what you want to grow'} first.</p>
+    <a class="btn-primary" href={bed ? '/grow' : setup.climate ? '/bed' : '/'}>{bed ? 'Pick crops' : setup.climate ? 'Set up this bed' : 'Start setup'}</a>
   {:else if preparing}
     <PreparingPlan crops={saved.length + added.length} bedLabel={bedSizeLabel(bed)} />
   {:else if !placement || !report}
     <SproutLoader label="Laying out your bed" />
   {:else}
-    <StepNav current={4} />
+    {#key setup.activeBedId}<StepNav current={4} />{/key}
     <header class="top">
       <div>
         <h1 id="plan-title">Your plan</h1>
-        <p class="lead">{bedSizeLabel(bed)} bed{bed.lengthIn === bed.widthIn ? '' : `, long side running ${bed.orientation === 'east-west' ? 'east to west' : 'north to south'}`}.</p>
+        <p class="lead">{activeName && tab === 'bed' ? `${activeName} · ` : ''}{bedSizeLabel(bed)} bed{bed.lengthIn === bed.widthIn ? '' : `, long side running ${bed.orientation === 'east-west' ? 'east to west' : 'north to south'}`}.</p>
       </div>
       {#if tab === 'calendar' && countdown?.tasks.length}
         <div class="cta">
@@ -223,6 +238,12 @@
         </div>
       {/if}
     </header>
+
+    {#if tab === 'bed'}
+      <BedPicker {setup} onchange={readSetup} />
+    {:else if bedNames.length > 1}
+      <p class="all-beds">Dates for all your beds: {bedNames.join(', ')}.</p>
+    {/if}
 
     <div class="tabs" role="tablist" aria-label="Your plan">
       {#each ([['bed', 'Bed layout'], ['calendar', 'Calendar']] as const) as [id, label] (id)}
@@ -379,7 +400,7 @@
             <Countdown
               lastSpring={climate.station.lastSpring32F}
               stationName={climate.station.name}
-              crops={plantings.map((p) => ({ id: p.crop.id, spacingInRowIn: p.crop.spacingInRowIn }))}
+              crops={gardenCrops}
               {nameOf}
               file={times}
               {today}
@@ -441,6 +462,10 @@
   }
   .with-cta {
     padding-bottom: 96px;
+  }
+  .all-beds {
+    margin: 16px 0 0;
+    color: var(--muted);
   }
   .tabs {
     display: flex;

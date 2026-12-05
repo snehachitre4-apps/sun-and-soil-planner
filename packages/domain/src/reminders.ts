@@ -1,6 +1,7 @@
 import { buildCountdown, frostDateFor, type PlantingTask, type PlantingTimeFile } from './calendar.ts';
 import type { Crop } from './crops.ts';
 import type { GardenSetup } from './garden.ts';
+import { allPlantings } from './beds.ts';
 import { everydayName, singularName } from './picker.ts';
 
 /**
@@ -38,11 +39,12 @@ export interface Reminder {
  */
 export function dueReminder(setup: GardenSetup, crops: readonly Crop[], file: PlantingTimeFile, today: string): Reminder | null {
   const frost = setup.climate?.station.lastSpring32F;
-  const plantings = setup.plantings ?? [];
-  if (!frost || plantings.length === 0) return null;
+  // Every bed shares one frost date, so a crop grown in two beds is one job, not two.
+  const cropIds = [...new Set(allPlantings(setup).map((p) => p.cropId))];
+  if (!frost || cropIds.length === 0) return null;
   const byId = new Map(crops.map((c) => [c.id, c]));
-  const inBed = plantings.flatMap((p) => {
-    const c = byId.get(p.cropId);
+  const inBed = cropIds.flatMap((id) => {
+    const c = byId.get(id);
     return c ? [c] : [];
   });
   const { tasks } = buildCountdown(frostDateFor(frost, today), inBed, file);

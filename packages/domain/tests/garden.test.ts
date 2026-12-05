@@ -9,7 +9,8 @@ describe('cleanGardenSetup', () => {
       plantings: [{ cropId: 'tomato', quantity: 2, trellised: false }],
       helpers: [{ plantId: 'basil', quantity: 2 }, { plantId: 'thyme', quantity: 1, spacingIn: 12 }]
     };
-    expect(cleanGardenSetup(g)).toEqual(g);
+    const { zip, ...bedParts } = g;
+    expect(cleanGardenSetup(g)).toEqual({ ...g, zip, beds: [{ id: 'bed-1', name: 'Bed 1', ...bedParts }], activeBedId: 'bed-1' });
   });
 
   it('drops bad parts and extra fields instead of failing', () => {
@@ -20,7 +21,8 @@ describe('cleanGardenSetup', () => {
       helpers: [{ plantId: 'thyme', quantity: 1, spacingIn: 500 }],
       admin: true
     });
-    expect(g).toEqual({ plantings: [{ cropId: 'kale', quantity: 3, trellised: false }], helpers: [] });
+    const plantings = [{ cropId: 'kale', quantity: 3, trellised: false }];
+    expect(g).toEqual({ plantings, helpers: [], beds: [{ id: 'bed-1', name: 'Bed 1', plantings, helpers: [] }], activeBedId: 'bed-1' });
   });
 
   it('accepts nothing that is not an object, and caps long lists', () => {

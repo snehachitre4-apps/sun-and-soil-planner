@@ -18,7 +18,27 @@ export interface GardenSetup {
   customCrops?: CustomCrop[];
   /** Herbs and flowers added to the bed from the plan screen. */
   helpers?: SavedHelper[];
+  /**
+   * Every bed in the garden. bed, plantings and helpers above always mirror the picked bed
+   * (activeBedId), so each setup screen keeps working on "the bed" without knowing there are more.
+   */
+  beds?: SavedBed[];
+  activeBedId?: string;
 }
+
+/** One bed: its name, size and direction, and what grows in it. */
+export interface SavedBed {
+  id: string;
+  name: string;
+  bed?: BedSetup;
+  plantings?: SavedPlanting[];
+  helpers?: SavedHelper[];
+}
+
+/** Most beds one garden keeps. */
+export const MAX_BEDS = 12;
+/** Longest bed name. */
+export const MAX_BED_NAME = 30;
 
 export interface SavedPlanting {
   cropId: string;
@@ -50,15 +70,6 @@ export function cleanGardenSetup(raw: unknown): GardenSetup {
   const c = r.climate as ClimateResult | undefined;
   if (out.zip && c && c.zip === out.zip && typeof c.station?.name === 'string') out.climate = c;
 
-  const b = r.bed as BedSetup | undefined;
-  if (b && side(b.lengthIn) && side(b.widthIn) && b.lengthIn >= b.widthIn && (b.orientation === 'east-west' || b.orientation === 'north-south'))
-    out.bed = {
-      lengthIn: b.lengthIn,
-      widthIn: b.widthIn,
-      orientation: b.orientation,
-      ...(Number.isInteger(b.headingDeg) && b.headingDeg! >= 0 && b.headingDeg! < 360 ? { headingDeg: b.headingDeg } : {})
-    };
-
   const customCrops = list<CustomCrop>(
     r.customCrops,
     (c) =>
@@ -73,6 +84,51 @@ export function cleanGardenSetup(raw: unknown): GardenSetup {
       HEIGHT_CLASSES.includes(c.height?.class)
   );
   if (customCrops) out.customCrops = customCrops;
+
+  Object.assign(out, cleanBedParts(r));
+
+  const beds = list<SavedBed>(r.beds, (b) => typeof b.id === 'string' && /^bed-[a-z0-9]{1,16}$/.test(b.id))?.slice(0, MAX_BEDS);
+  const seen = new Set<string>();
+  const kept = (beds ?? [])
+    .filter((b) => !seen.has(b.id) && seen.add(b.id))
+    .map((b): SavedBed => ({ id: b.id, name: bedName(b.name, b.id), ...cleanBedParts(b as unknown as Record<string, unknown>) }));
+  if (kept.length === 0) {
+    // An older copy with one bed and no list: that bed becomes "Bed 1".
+    if (out.bed || out.plantings || out.helpers) {
+      kept.push({ id: 'bed-1', name: 'Bed 1', ...cleanBedParts(out as Record<string, unknown>) });
+    }
+  }
+  if (kept.length > 0) {
+    out.beds = kept;
+    const active = kept.find((b) => b.id === r.activeBedId) ?? kept[0]!;
+    out.activeBedId = active.id;
+    delete out.bed;
+    delete out.plantings;
+    delete out.helpers;
+    if (active.bed) out.bed = active.bed;
+    if (active.plantings) out.plantings = active.plantings;
+    if (active.helpers) out.helpers = active.helpers;
+  }
+
+  return out;
+}
+
+const bedName = (name: unknown, id: string): string => {
+  const n = typeof name === 'string' ? name.replace(/\s+/g, ' ').trim().slice(0, MAX_BED_NAME) : '';
+  return n || `Bed ${id.slice(4)}`;
+};
+
+/** The bed, plantings and herbs of one bed, checked. */
+function cleanBedParts(r: Record<string, unknown>): Pick<SavedBed, 'bed' | 'plantings' | 'helpers'> {
+  const out: Pick<SavedBed, 'bed' | 'plantings' | 'helpers'> = {};
+  const b = r.bed as BedSetup | undefined;
+  if (b && side(b.lengthIn) && side(b.widthIn) && b.lengthIn >= b.widthIn && (b.orientation === 'east-west' || b.orientation === 'north-south'))
+    out.bed = {
+      lengthIn: b.lengthIn,
+      widthIn: b.widthIn,
+      orientation: b.orientation,
+      ...(Number.isInteger(b.headingDeg) && b.headingDeg! >= 0 && b.headingDeg! < 360 ? { headingDeg: b.headingDeg } : {})
+    };
 
   const plantings = list<SavedPlanting>(
     r.plantings,
@@ -93,3 +149,4 @@ export function cleanGardenSetup(raw: unknown): GardenSetup {
 
   return out;
 }
+
