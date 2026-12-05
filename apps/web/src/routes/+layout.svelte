@@ -3,6 +3,7 @@
   import '@fontsource-variable/source-sans-3';
   import '#lib/theme.css';
   import { onMount } from 'svelte';
+  import { page } from '$app/state';
   import SproutLogo from '#lib/components/SproutLogo.svelte';
   import { account, checkSession } from '#lib/account.svelte.ts';
 
@@ -14,9 +15,13 @@
   <header>
     <div class="bar">
       <a class="brand" href="/"><span class="mark"><SproutLogo /></span>Sun &amp; Soil</a>
-      {#if account.checked}
-        <a class="who" href="/account">{account.user ? 'Account' : 'Sign in'}</a>
-      {/if}
+      <nav aria-label="Main">
+        <a href="/plan" aria-current={page.url.pathname === '/plan' ? 'page' : undefined}>Plan</a>
+        <a href="/seeds" aria-current={page.url.pathname === '/seeds' ? 'page' : undefined}>My seeds</a>
+        {#if account.checked}
+          <a href="/account" aria-current={page.url.pathname === '/account' ? 'page' : undefined}>{account.user ? 'Account' : 'Sign in'}</a>
+        {/if}
+      </nav>
     </div>
   </header>
   {@render children()}
@@ -52,13 +57,32 @@
     color: inherit;
     text-decoration: none;
   }
-  .who {
+  nav {
+    display: flex;
+    gap: 4px 14px;
+  }
+  nav a {
     min-height: var(--tap);
     display: flex;
     align-items: center;
     padding: 0 4px;
     color: var(--accent);
     font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  nav a[aria-current='page'] {
+    text-decoration: underline;
+    text-underline-offset: 6px;
+  }
+  @media (max-width: 420px) {
+    .brand {
+      font-size: 17px;
+    }
+    nav {
+      gap: 8px;
+      font-size: 15px;
+    }
   }
   .mark {
     display: flex;

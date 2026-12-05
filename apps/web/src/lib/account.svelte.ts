@@ -45,7 +45,16 @@ export async function checkSession(): Promise<void> {
     account.user = null;
   }
   account.checked = true;
-  if (account.user) await syncGarden();
+  if (account.user) {
+    await syncGarden();
+    for (const fn of signedInHooks) await fn();
+  }
+}
+
+const signedInHooks = new Set<() => Promise<void>>();
+/** Runs after each sign-in check that finds a user, for example to move a guest's seeds into the account. */
+export function onSignedIn(fn: () => Promise<void>): void {
+  signedInHooks.add(fn);
 }
 
 export async function signUp(email: string, password: string, name: string): Promise<string | null> {
