@@ -5,7 +5,7 @@ import { currentUser, type AnyDb, type Auth } from '../auth.js';
 import { gardens } from '../db/schema.js';
 
 /**
- * The signed-in user's garden. One garden per account for now; the table already allows more.
+ * The signed-in user's garden. One garden per account, holding up to 12 beds (packages/domain beds.ts).
  * GET answers 404 until the first save. PUT replaces it, after the same check the browser uses.
  */
 export function gardenRoutes(app: FastifyInstance, auth: Auth | null, db: AnyDb | null): void {
@@ -23,7 +23,7 @@ export function gardenRoutes(app: FastifyInstance, auth: Auth | null, db: AnyDb 
   app.put(
     '/api/gardens/mine',
     {
-      bodyLimit: 64 * 1024,
+      bodyLimit: 256 * 1024,
       schema: {
         body: {
           type: 'object',

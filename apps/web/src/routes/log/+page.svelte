@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import {
+    allPlantings,
     CARE_KINDS,
     CARE_LABELS,
     CARE_LIMITS,
@@ -57,7 +58,7 @@
         crops = f.crops;
         const setup = loadSetup();
         const custom = new Map((setup.customCrops ?? []).map((c) => [c.id, c.name]));
-        bedCrops = (setup.plantings ?? []).flatMap((p): { id: string | null; name: string }[] => {
+        bedCrops = [...new Map(allPlantings(setup).map((p) => [p.cropId, p])).values()].flatMap((p): { id: string | null; name: string }[] => {
           const c = f.crops.find((x) => x.id === p.cropId);
           if (c) return [{ id: c.id, name: everydayName(c.name) }];
           const n = custom.get(p.cropId);

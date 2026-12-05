@@ -1,4 +1,4 @@
-import { cleanGardenSetup, type GardenSetup } from '@sun-and-soil/domain';
+import { addBed, applySetupPatch, cleanGardenSetup, removeBed, renameBed, switchBed, type GardenSetup } from '@sun-and-soil/domain';
 
 export type { SavedHelper, SavedPlanting } from '@sun-and-soil/domain';
 
@@ -42,12 +42,29 @@ export function replaceSetup(setup: SavedSetup, savedAt: string): void {
   }
 }
 
-/** Merges new answers into what is saved. Storage can be blocked (private windows); the app still works. */
-export function saveSetup(patch: SavedSetup): void {
-  const next = { ...loadSetup(), ...patch };
+function commit(next: SavedSetup): void {
   replaceSetup(next, new Date().toISOString());
   for (const fn of listeners) fn(next);
 }
+
+/**
+ * Merges new answers into what is saved. Answers about the bed (size, crops, herbs) go to the picked bed.
+ * Storage can be blocked (private windows); the app still works.
+ */
+export function saveSetup(patch: SavedSetup): void {
+  commit(applySetupPatch(loadSetup(), patch));
+}
+
+/** Adds an empty bed and picks it. False when the garden already has the most beds it can keep. */
+export function addSavedBed(name: string): boolean {
+  const next = addBed(loadSetup(), name);
+  if (next) commit(next);
+  return next !== null;
+}
+
+export const pickSavedBed = (id: string) => commit(switchBed(loadSetup(), id));
+export const renameSavedBed = (id: string, name: string) => commit(renameBed(loadSetup(), id, name));
+export const removeSavedBed = (id: string) => commit(removeBed(loadSetup(), id));
 
 /** Called after every saveSetup; the sync module uses it to send changes to the server. */
 export function onSetupSaved(fn: (setup: SavedSetup) => void): () => void {

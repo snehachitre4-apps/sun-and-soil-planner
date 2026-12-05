@@ -27,6 +27,18 @@ describe('dueReminder', () => {
     expect(dueReminder(setup(['tomato']), crops, file, addDays(start.from, 1))).toBe(null);
   });
 
+  it('covers every bed, and a crop in two beds is one job', () => {
+    const start = tomatoStart();
+    const g = setup([]);
+    g.beds = [
+      { id: 'bed-1', name: 'A', plantings: [{ cropId: 'lettuce', quantity: 4, trellised: false }] },
+      { id: 'bed-2', name: 'B', plantings: [{ cropId: 'tomato', quantity: 2, trellised: false }] },
+      { id: 'bed-3', name: 'C', plantings: [{ cropId: 'tomato', quantity: 1, trellised: false }] }
+    ];
+    g.activeBedId = 'bed-1';
+    expect(dueReminder(g, crops, file, start.from)?.title).toBe('Start tomato seeds indoors');
+  });
+
   it('lists several jobs that start the same day', () => {
     // Find a day where two crops in the bed both open a task.
     const ids = ['tomato', 'peppers', 'eggplant', 'lettuce', 'broccoli', 'cabbage'];

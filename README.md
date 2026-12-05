@@ -2,6 +2,8 @@
 
 Plan a vegetable bed from your gardening zone, frost dates, sun and the seeds you have on hand. Every answer comes from tested rules and cited extension data, not a trained model.
 
+[Read the design doc](docs/DESIGN.md) · [Code walkthrough](docs/WALKTHROUGH.md)
+
 > Work in progress. This README grows with each checkpoint; the full version (architecture, data sources, "How answers are produced & validated") lands at the end.
 
 ## Stack
@@ -106,6 +108,8 @@ render.yaml       the Render service (production)
 .github/workflows/ci.yml   tests on every pull request
 .github/workflows/reminders.yml   daily phone reminders
 docs/DEPLOY.md    how to deploy
+docs/DESIGN.md    technical design doc
+docs/WALKTHROUGH.md  code walkthrough, feature by feature
 ```
 
 ## Source of truth for crop data
@@ -210,6 +214,14 @@ neighbours, helpful herbs and flowers, and the plan in words beside it, so a cha
 done, next to "This week" and "Coming up". "Add dates to my calendar" (on the Calendar tab only, pinned to the bottom
 on phones) downloads an `.ics` file of every task. Step pills above every setup step and the plan go back to any
 earlier step with its answers kept, and a square bed skips the "which way does the long side run" question.
+
+### Several beds
+
+A garden holds up to 12 beds, each with its own name, size, direction, crops and herbs. "Your beds" above the Bed
+layout tab picks a bed, adds one (then walks through the bed and crop steps for it), renames or removes one. The
+calendar, the .ics file and phone reminders cover every bed together, since all beds share one frost date: a crop
+grown in two beds is one job. A garden saved before beds existed opens as "Bed 1". The browser and the server use
+the same `cleanGardenSetup` check, so the list is validated in both places.
 
 ### Where crops go in the bed
 
@@ -377,6 +389,8 @@ Each decision, the reason, and what was weighed against it. New rows are added a
 | Month calendar with coloured windows | A planting window is a range of days, so bars across a month show "any day in here works" at a glance | A list only, or a week-by-week table that gets long |
 | Calendar button only on the Calendar tab | It belongs with the dates, and on phones it stays pinned where a thumb can reach it | A button under every list |
 | Step pills that link back | Anyone can fix an earlier answer without starting over | A plain "Step 2 of 3" bar |
+| Many beds in one saved garden, the picked bed mirrored at the top level | Every setup screen keeps working on "the bed" unchanged, old saved copies still load, and one save sends the whole garden | A table row per bed, which needs new API routes and a migration for a list that is rarely over a few beds |
+| One shared calendar for all beds | Beds share a frost date, so a crop's jobs are the same in every bed | A calendar per bed, which would repeat the same dates |
 | One branch and pull request per checkpoint | Small, reviewed, tested steps with a written record of what changed and why | Committing straight to main |
 
 ## License

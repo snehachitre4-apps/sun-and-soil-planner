@@ -78,7 +78,7 @@ export async function signOut(): Promise<void> {
   account.sync = 'idle';
 }
 
-const hasAnything = (s: SavedSetup) => Boolean(s.zip || s.bed || s.plantings?.length);
+const hasAnything = (s: SavedSetup) => Boolean(s.zip || s.bed || s.plantings?.length || (s.beds?.length ?? 0) > 1);
 
 async function push(setup: SavedSetup): Promise<void> {
   account.sync = 'saving';
