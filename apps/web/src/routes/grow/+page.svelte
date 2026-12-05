@@ -120,7 +120,7 @@
       plantings: plantings.map((p) => ({ cropId: p.crop.id, quantity: p.quantity, trellised: p.trellised })),
       customCrops: custom
     });
-    goto('/plan');
+    goto('/plan?fresh=1');
   }
 </script>
 

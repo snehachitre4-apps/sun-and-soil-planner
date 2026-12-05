@@ -51,7 +51,9 @@
   const sizeError = $derived(
     !tried ? null : choice === null ? 'Pick a bed size.' : choice === 'other' && other.errors.length > 0 ? other.errors.join(' ') : null
   );
-  const directionError = $derived(tried && orientation === null ? 'Pick which way the long side runs.' : null);
+  /** A square bed has no long side, so the direction question is skipped (tall crops still go north). */
+  const square = $derived(bed !== null && bed.lengthIn === bed.widthIn);
+  const directionError = $derived(tried && !square && orientation === null ? 'Pick which way the long side runs.' : null);
 
   onMount(() => {
     canCompass = compassAvailable();
@@ -102,8 +104,9 @@
 
   function next() {
     tried = true;
-    if (!bed || !orientation) return;
-    saveSetup({ bed: { lengthIn: bed.lengthIn, widthIn: bed.widthIn, orientation, ...(headingDeg !== null ? { headingDeg } : {}) } });
+    const facing = square ? (orientation ?? 'east-west') : orientation;
+    if (!bed || !facing) return;
+    saveSetup({ bed: { lengthIn: bed.lengthIn, widthIn: bed.widthIn, orientation: facing, ...(!square && headingDeg !== null ? { headingDeg } : {}) } });
     goto('/grow');
   }
 
@@ -158,52 +161,56 @@
     {/if}
     {#if sizeError}<p id="size-error" class="error">{sizeError}</p>{/if}
 
-    <fieldset aria-describedby={directionError ? 'direction-error' : 'direction-tip'}>
-      <legend class="h3">Which way does the long side run?</legend>
-      <div class="dirs">
-        {#each DIRECTIONS as d (d.id)}
-          <button type="button" class="pick dir" aria-pressed={orientation === d.id} onclick={() => pickDirection(d.id)}>
-            {d.label}
-          </button>
-        {/each}
-      </div>
-    </fieldset>
-    {#if directionError}<p id="direction-error" class="error">{directionError}</p>{/if}
-    {#if headingDeg !== null && orientation}
-      <p class="muted">Measured with your compass: {headingDeg}° ({compassPoint(headingDeg)}), so the long side runs {words(orientation)}.</p>
-    {/if}
-
-    {#if canCompass}
-      {#if compass}
-        <section class="compass" aria-label="Phone compass">
-          <p class="how">Hold your phone flat, screen up, with its top pointing along the long side of the bed.</p>
-          {#if compass.problem}
-            <p class="error" role="alert">{compass.problem}</p>
-          {:else if compass.live === null}
-            <p class="muted" role="status">Waiting for the compass…</p>
-          {:else}
-            <div class="reading" role="status" aria-live="off">
-              <svg width="56" height="56" viewBox="-28 -28 56 56" aria-hidden="true">
-                <circle r="26" class="dial" />
-                <path d="M0 -20 L6 4 L0 0 L-6 4 Z" class="needle" transform="rotate({compass.live})" />
-              </svg>
-              <span><strong>{compass.live}° {compassPoint(compass.live)}</strong><br />Long side runs {words(bedOrientation(compass.live))}</span>
-            </div>
-          {/if}
-          <div class="compass-actions">
-            <button type="button" class="btn-primary" onclick={useReading} disabled={compass.live === null}>Use this direction</button>
-            <button type="button" class="link" onclick={closeCompass}>Cancel</button>
-          </div>
-        </section>
-      {:else}
-        <button type="button" class="btn-outline" onclick={openCompass}>Use my phone's compass</button>
-      {/if}
-      <p id="direction-tip" class="muted">Phone compasses can be off by a few degrees. That's fine here: the plan only needs to know east to west or north to south.</p>
+    {#if square}
+      <p class="square-note" role="status"><strong>Square bed, so direction doesn't matter.</strong> Tall crops still go on the north side so they don't shade the rest.</p>
     {:else}
-      <p id="direction-tip" class="muted">
-        Not sure? Stand at one end of the bed and check your phone's compass app, or open this page on your phone to use its compass.
-        The long side is the longer edge.
-      </p>
+      <fieldset aria-describedby={directionError ? 'direction-error' : 'direction-tip'}>
+        <legend class="h3">Which way does the long side run?</legend>
+        <div class="dirs">
+          {#each DIRECTIONS as d (d.id)}
+            <button type="button" class="pick dir" aria-pressed={orientation === d.id} onclick={() => pickDirection(d.id)}>
+              {d.label}
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+      {#if directionError}<p id="direction-error" class="error">{directionError}</p>{/if}
+      {#if headingDeg !== null && orientation}
+        <p class="muted">Measured with your compass: {headingDeg}° ({compassPoint(headingDeg)}), so the long side runs {words(orientation)}.</p>
+      {/if}
+
+      {#if canCompass}
+        {#if compass}
+          <section class="compass" aria-label="Phone compass">
+            <p class="how">Hold your phone flat, screen up, with its top pointing along the long side of the bed.</p>
+            {#if compass.problem}
+              <p class="error" role="alert">{compass.problem}</p>
+            {:else if compass.live === null}
+              <p class="muted" role="status">Waiting for the compass…</p>
+            {:else}
+              <div class="reading" role="status" aria-live="off">
+                <svg width="56" height="56" viewBox="-28 -28 56 56" aria-hidden="true">
+                  <circle r="26" class="dial" />
+                  <path d="M0 -20 L6 4 L0 0 L-6 4 Z" class="needle" transform="rotate({compass.live})" />
+                </svg>
+                <span><strong>{compass.live}° {compassPoint(compass.live)}</strong><br />Long side runs {words(bedOrientation(compass.live))}</span>
+              </div>
+            {/if}
+            <div class="compass-actions">
+              <button type="button" class="btn-primary" onclick={useReading} disabled={compass.live === null}>Use this direction</button>
+              <button type="button" class="link" onclick={closeCompass}>Cancel</button>
+            </div>
+          </section>
+        {:else}
+          <button type="button" class="btn-outline" onclick={openCompass}>Use my phone's compass</button>
+        {/if}
+        <p id="direction-tip" class="muted">Phone compasses can be off by a few degrees. That's fine here: the plan only needs to know east to west or north to south.</p>
+      {:else}
+        <p id="direction-tip" class="muted">
+          Not sure? Stand at one end of the bed and check your phone's compass app, or open this page on your phone to use its compass.
+          The long side is the longer edge.
+        </p>
+      {/if}
     {/if}
 
     <div class="actions">
@@ -301,6 +308,13 @@
     min-height: 60px;
     font-size: 16px;
     font-weight: 600;
+  }
+  .square-note {
+    margin: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
   }
   .compass {
     display: flex;

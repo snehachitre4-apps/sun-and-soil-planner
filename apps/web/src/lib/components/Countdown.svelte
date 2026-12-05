@@ -6,7 +6,6 @@
     monthDayLabel,
     taskTitle,
     thisWeek,
-    toIcs,
     upcoming,
     addDays,
     everydayName,
@@ -21,7 +20,7 @@
 
   /**
    * "When to plant": dated tasks counted from the user's average last spring frost,
-   * a "This week" list, and an .ics file for their own calendar app.
+   * a "This week" list. The plan page offers the calendar file.
    */
   let {
     lastSpring,
@@ -69,7 +68,6 @@
 
   const md = (iso: string) => monthDayLabel(iso.slice(5))!;
   const range = (t: PlantingTask) => (t.from === t.to ? md(t.from) : `${md(t.from)} to ${md(t.to)}`);
-  const sourceOf = (id: string) => file.sources[id];
 
   function noteText(n: TimingNote): string {
     const name = nameOf(n.cropId);
@@ -77,27 +75,6 @@
     if (n.kind === 'also-seed') return `${name}: you can also sow seeds in the bed${n.soilTempF ? ` once the soil reaches ${n.soilTempF} °F` : ''}.`;
     if (n.kind === 'words') return `${name}: ${n.text?.toLowerCase()}.`;
     return `${name}: our guides give no planting time yet.`;
-  }
-
-  function download() {
-    if (!countdown) return;
-    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-    const events = countdown.tasks.map((t) => {
-      const src = sourceOf(t.source);
-      return {
-        uid: `${t.cropId}-${t.kind}-${t.from}@sun-and-soil-planner`,
-        from: t.from,
-        to: t.to,
-        title: title(t),
-        description: `Any day in this window works. Counted from your average last frost, ${md(countdown.frostDate)}. Source: ${src?.publisher ?? ''} ${src?.url ?? ''}`
-      };
-    });
-    const blob = new Blob([toIcs(events, stamp)], { type: 'text/calendar' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'sun-and-soil-planting.ics';
-    a.click();
-    URL.revokeObjectURL(a.href);
   }
 </script>
 
@@ -162,10 +139,6 @@
       </ul>
     </details>
 
-    {#if countdown.tasks.length}
-      <button type="button" class="btn-primary" onclick={download}>Add to my calendar</button>
-      <p class="muted small">Downloads a calendar file that works with Google, Apple and Outlook calendars.</p>
-    {/if}
 
   {/if}
 </section>
@@ -205,18 +178,9 @@
     display: flex;
     align-items: center;
   }
-  .btn-primary {
-    margin-top: 16px;
-    width: 100%;
-  }
   .small {
     font-size: 14px;
     margin-top: 8px;
-  }
-  @media (min-width: 900px) {
-    .btn-primary {
-      width: auto;
-    }
   }
   .tasks li.now {
     display: flex;
