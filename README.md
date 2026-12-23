@@ -11,7 +11,7 @@ Complete and deployed. The live app is at https://sun-and-soil-planner.onrender.
 - **Web:** SvelteKit (Svelte 5, TypeScript)
 - **API:** Fastify (Node.js, TypeScript)
 - **Database:** PostgreSQL 18 + Drizzle ORM, run locally with Docker Compose, Neon when deployed
-- **Tests:** Vitest, later Playwright
+- **Tests:** Vitest
 
 ## Run it locally
 
