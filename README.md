@@ -4,7 +4,7 @@ Plan a vegetable bed from your gardening zone, frost dates, sun and the seeds yo
 
 [Read the design doc](docs/DESIGN.md) · [Code walkthrough](docs/WALKTHROUGH.md)
 
-> Work in progress. This README grows with each checkpoint; the full version (architecture, data sources, "How answers are produced & validated") lands at the end.
+Complete and deployed. The live app is at https://sun-and-soil-planner.onrender.com/. Source, tests and design notes are below.
 
 ## Stack
 
