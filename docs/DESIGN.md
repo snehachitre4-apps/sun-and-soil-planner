@@ -268,6 +268,6 @@ The main trade-off throughout: cited rules and free hosting over cleverness and 
 **Future work**
 
 - Automated accessibility checks (axe) and Playwright smoke tests in CI.
-- A live sign-in check through the static site's rewrite, and README screenshots.
+- A live sign-in check through the static site's rewrite.
 - Fall planting dates from the first fall frost, and more cited crops.
 - Separate gardens per account if anyone needs them (the `gardens` table already allows it).

@@ -4,7 +4,23 @@ Plan a vegetable bed from your gardening zone, frost dates, sun and the seeds yo
 
 [Read the design doc](docs/DESIGN.md) · [Code walkthrough](docs/WALKTHROUGH.md)
 
-Complete and deployed. The live app is at https://sun-and-soil-planner.onrender.com/. Source, tests and design notes are below.
+Complete and deployed. The live app is at https://sun-and-soil.onrender.com. Source, tests and design notes are below.
+
+## Screenshots
+
+An example garden in Manhattan, KS (ZIP 66502), in late April.
+
+**Bed layout:** tall crops and the trellis on the north side, with helpful herbs and flowers beside the crops they help.
+
+![Bed layout tab: a 4 × 8 ft bed drawn with trellised tomatoes, marigolds and basil on the north side, peppers in the middle, and lettuce, carrots and onions on the south side, next to lists of neighbours and helpful herbs](docs/screenshots/bed-layout.png)
+
+**Calendar:** the days each job can be done, counted from the average last frost.
+
+![Calendar tab: April 2027 with coloured bars for hardening off and planting out tomatoes and peppers, next to This week and Coming up lists](docs/screenshots/calendar.png)
+
+**On a phone:**
+
+<img src="docs/screenshots/bed-layout-phone.png" alt="The bed layout on a phone, with the bed picker above the drawing" width="300">
 
 ## Stack
 
@@ -110,6 +126,7 @@ render.yaml       the Render service (production)
 docs/DEPLOY.md    how to deploy
 docs/DESIGN.md    technical design doc
 docs/WALKTHROUGH.md  code walkthrough, feature by feature
+docs/screenshots/  images used in this README
 ```
 
 ## Source of truth for crop data
