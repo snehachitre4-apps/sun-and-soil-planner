@@ -3,9 +3,9 @@
 ## 1. Planning & Clarifying Questions (Before Writing Code)
 Before scaffolding a new project, feature, or major refactor, STOP and ask me brief, concrete clarifying questions covering:
 1. **Scope & MVP:** Which 1–2 core workflows should be built first, and what is explicitly out of scope?
-2. **Stack & Versions:** Confirm the exact frontend framework, backend framework (Java Spring Boot or .NET), and database (PostgreSQL, MongoDB, or SQLite).
+2. **Stack & Versions:** Confirm the exact frontend framework, backend framework (Node with TypeScript, Java Spring Boot, or .NET), and database (PostgreSQL, MongoDB, or SQLite).
 3. **Source of Truth & Data:** Should initial domain data come from a static JSON/SQL seed file, a public dataset, or user input?
-4. **UI & Styling Preferences:** Confirm layout style, responsive/mobile expectations, and any theme/animation rules (e.g., reduced-motion support).
+4. **UI & Styling Preferences:** Confirm layout style, responsive/mobile expectations, and any theme/animation rules (e.g., reduced-motion support). For client websites, the Figma prototype is the design stage; build the coded version only after the client agrees.
 5. **Local Setup:** Confirm ports, Docker Compose usage, and environment variable structure (`.env.example`).
 
 Do not generate boilerplate across dozens of files until I confirm the plan.
@@ -36,7 +36,8 @@ Always include a `.env.example` with placeholder keys and zero real credentials.
 ---
 
 ## 4. Code Quality & Architecture Standards
-- **Free & Open-Source Only:** Only use free, open-source libraries, fonts, icons, and datasets. Never introduce paid APIs or proprietary SDKs.
+- **Free & Open-Source Only (Personal Projects):** Only use free, open-source libraries, fonts, icons, and datasets. Never introduce paid APIs or proprietary SDKs.
+- **Client Projects:** Paid services are allowed only after I approve the service and its monthly cost.
 - **Separation of Concerns:** Keep domain math, business rules, and validation in dedicated backend services/modules—never buried inside UI components.
 - **Input Validation & Error Handling:** Validate all API payloads and query parameters cleanly and return clear HTTP status codes and error messages.
 - **Tests for Core Logic:** Write unit tests (JUnit for Java, xUnit for .NET, Vitest/Jest for JS/TS) covering core domain calculations and edge cases.
